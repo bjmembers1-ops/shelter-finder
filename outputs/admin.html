@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://sveiatnrwkzzhvpzdagd.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests">
-  <title>Shelter Finder Backroom</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://sveiatnrwkzzhvpzdagd.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'">
+  <title>Shelter Finder Backroom | Seoul and Jeju</title>
   <style>
     :root {
       color-scheme: light;
@@ -336,15 +336,19 @@
         <button class="button button-primary" type="submit">Open backroom</button>
       </form>
       <p class="status" id="login-status" aria-live="polite"></p>
+      <p id="setup-help" hidden><a href="./setup.html">Create the first administrator</a> using the setup token displayed by the local server.</p>
     </section>
 
     <section id="dashboard" hidden>
       <div class="dashboard-head">
         <div>
           <h1>Backroom</h1>
-          <p>Manage shelter submissions and reviews.</p>
+          <p>Manage shelter submissions and reviews for Seoul and Jeju.</p>
         </div>
-        <button class="button" id="refresh-button" type="button">Refresh</button>
+        <div>
+          <button class="button" id="export-button" type="button">Export data</button>
+          <button class="button" id="refresh-button" type="button">Refresh</button>
+        </div>
       </div>
 
       <div class="stats" aria-label="Directory totals">
@@ -357,7 +361,7 @@
         <section class="section" aria-labelledby="shelters-title">
           <div class="section-head">
             <h2 id="shelters-title">Shelter listings</h2>
-            <p>Pending submissions appear first.</p>
+            <p>Pending submissions appear first. Assign a region to legacy listings before they appear in the Seoul and Jeju directory.</p>
           </div>
           <div class="list" id="shelter-list"></div>
         </section>
@@ -374,11 +378,10 @@
     </section>
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0"></script>
   <script src="./config.js"></script>
+  <script src="./backend.js"></script>
   <script>
-    const backendConfig = window.SHELTER_SUPABASE || {};
-    const db = window.supabase.createClient(backendConfig.url, backendConfig.anonKey);
+    const backend = window.ShelterBackend;
     const loginPanel = document.querySelector("#login-panel");
     const loginForm = document.querySelector("#login-form");
     const loginStatus = document.querySelector("#login-status");
@@ -434,8 +437,11 @@
             <div class="field"><label>Contact name</label><input name="contactName" required></div>
             <div class="field"><label>Email</label><input name="email" type="email" required></div>
             <div class="field"><label>Phone</label><input name="phone" required></div>
-            <div class="field field-wide"><label>Location</label><input name="location" required></div>
-            <div class="field field-wide"><label>Website</label><input name="website" type="url"></div>
+            <div class="field"><label>Region</label><select name="region"><option value="">Unassigned (legacy)</option><option value="seoul">Seoul</option><option value="jeju">Jeju</option></select></div>
+            <div class="field field-wide"><label>Shelter address</label><input name="location" placeholder="Street address, district, Seoul or Jeju, South Korea" required></div>
+            <div class="field field-wide"><label>Website</label><input name="website" type="url" maxlength="500"></div>
+            <div class="field"><label>Latitude (optional)</label><input name="latitude" type="number" step="any" min="-90" max="90"></div>
+            <div class="field"><label>Longitude (optional)</label><input name="longitude" type="number" step="any" min="-180" max="180"></div>
             <div class="field"><label>Main animal</label><select name="mainType"><option value="dogs">Dogs</option><option value="cats">Cats</option><option value="rabbits">Rabbits</option><option value="birds">Birds</option><option value="other">Other</option></select></div>
             <div class="field"><label>Status</label><select name="status"><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
             <div class="field field-wide"><label>Animal types</label><select name="animalTypes" multiple size="5"><option value="dogs">Dogs</option><option value="cats">Cats</option><option value="rabbits">Rabbits</option><option value="birds">Birds</option><option value="other">Other</option></select></div>
@@ -451,6 +457,10 @@
         ["name", "contactName", "email", "phone", "location", "website", "mainType", "status"].forEach((field) => {
           form.elements[field].value = shelter[field] || "";
         });
+        form.elements.region.value = shelter.region || "";
+        form.elements.region.options[0].disabled = Boolean(shelter.region);
+        form.elements.latitude.value = shelter.latitude ?? "";
+        form.elements.longitude.value = shelter.longitude ?? "";
         [...form.elements.animalTypes.options].forEach((option) => {
           option.selected = (shelter.animalTypes || []).includes(option.value);
         });
@@ -503,6 +513,7 @@
       return {
         id: row.id,
         name: row.name,
+        region: row.region || null,
         contactName: row.contact_name,
         email: row.email,
         phone: row.phone,
@@ -510,6 +521,7 @@
         website: row.website || "",
         mainType: row.main_type,
         animalTypes: row.animal_types || [],
+        latitude: row.latitude, longitude: row.longitude,
         status: row.published ? "approved" : row.verification_status === "rejected" ? "rejected" : "pending"
       };
     }
@@ -526,34 +538,26 @@
     }
 
     async function requireAdmin() {
-      const { data: sessionData } = await db.auth.getSession();
-      const user = sessionData.session?.user;
-      if (!user) return false;
-      const { data: membership, error } = await db
-        .from("admin_users")
-        .select("user_id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      if (error) throw error;
-      return Boolean(membership);
+      const session = await backend.adminSession();
+      return Boolean(session.user && session.isAdmin);
     }
 
     async function loadData() {
       try {
+        const health = await backend.health();
+        document.querySelector("#setup-help").hidden = !health.setupRequired;
+        if (health.setupRequired) {
+          showLogin("Create the first administrator, then sign in here.");
+          return;
+        }
         if (!(await requireAdmin())) {
           showLogin("Sign in with an approved administrator account.");
           return;
         }
         const [sheltersResult, reviewsResult] = await Promise.all([
-          db.from("shelters").select("*").order("created_at", { ascending: false }),
-          db.from("reviews").select("*").order("created_at", { ascending: false })
+          backend.adminListShelters(), backend.adminListReviews()
         ]);
-        if (sheltersResult.error) throw sheltersResult.error;
-        if (reviewsResult.error) throw reviewsResult.error;
-        data = {
-          shelters: (sheltersResult.data || []).map(fromDbShelter),
-          reviews: (reviewsResult.data || []).map(fromDbReview)
-        };
+        data = { shelters: sheltersResult.map(fromDbShelter), reviews: reviewsResult.map(fromDbReview) };
         showDashboard();
         render();
         dashboardStatus.textContent = "";
@@ -565,36 +569,72 @@
     loginForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       loginStatus.textContent = "Signing in...";
+      const button = loginForm.querySelector("button[type=submit]");
+      if (button.disabled) return;
+      button.disabled = true;
       try {
-        const { error } = await db.auth.signInWithPassword({
+        await backend.adminSignIn({
           email: loginForm.elements.email.value.trim(),
           password: loginForm.elements.password.value
         });
-        if (error) throw error;
         if (!(await requireAdmin())) {
-          await db.auth.signOut();
+          await backend.adminSignOut();
           throw new Error("This account is not approved for the backroom.");
         }
         loginForm.reset();
         await loadData();
       } catch (error) {
         loginStatus.textContent = error.message || "Login failed.";
-      }
+      } finally { button.disabled = false; }
     });
 
     logoutButton.addEventListener("click", async () => {
-      await db.auth.signOut();
-      showLogin("Logged out.");
+      try {
+        await backend.adminSignOut();
+        showLogin("Logged out.");
+      } catch (error) { dashboardStatus.textContent = error.message || "Could not sign out."; }
     });
 
     refreshButton.addEventListener("click", loadData);
+
+    document.querySelector("#export-button").addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      if (button.disabled) return;
+      button.disabled = true;
+      dashboardStatus.textContent = "Preparing export...";
+      try {
+        const exported = await backend.adminExport();
+        const url = URL.createObjectURL(new Blob([JSON.stringify(exported, null, 2)], { type: "application/json" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "shelter-finder-" + new Date().toISOString().slice(0, 10) + ".json";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        dashboardStatus.textContent = "Data exported.";
+      } catch (error) { dashboardStatus.textContent = error.message || "Export failed."; }
+      finally { button.disabled = false; }
+    });
 
     shelterList.addEventListener("submit", async (event) => {
       const form = event.target.closest("[data-shelter-id]");
       if (!form) return;
       event.preventDefault();
+      const submitButton = form.querySelector("button[type=submit]");
+      if (submitButton.disabled) return;
+      if (!form.checkValidity()) { form.reportValidity(); return; }
+      const latText = form.elements.latitude.value.trim();
+      const lngText = form.elements.longitude.value.trim();
+      if (Boolean(latText) !== Boolean(lngText)) {
+        dashboardStatus.textContent = "Enter both coordinates or leave both blank.";
+        return;
+      }
       const status = form.elements.status.value;
       const payload = {
+        region: form.elements.region.value || null,
+        latitude: latText ? Number(latText) : null,
+        longitude: lngText ? Number(lngText) : null,
         name: form.elements.name.value.trim(),
         contact_name: form.elements.contactName.value.trim(),
         email: form.elements.email.value.trim(),
@@ -609,52 +649,45 @@
         verified_at: status === "approved" ? new Date().toISOString() : null
       };
       dashboardStatus.textContent = "Saving shelter...";
+      submitButton.disabled = true;
       try {
-        const { error } = await db.from("shelters").update(payload).eq("id", form.dataset.shelterId);
-        if (error) throw error;
+        await backend.adminUpdateShelter(form.dataset.shelterId, payload);
         await loadData();
         dashboardStatus.textContent = "Shelter saved.";
       } catch (error) {
         dashboardStatus.textContent = error.message;
-      }
+      } finally { submitButton.disabled = false; }
     });
 
     shelterList.addEventListener("click", async (event) => {
       const form = event.target.closest("[data-shelter-id]");
-      if (!form) return;
-      if (event.target.closest("[data-approve]")) {
-        const { error } = await db.from("shelters").update({
-          published: true,
-          verification_status: "admin-approved",
-          verification_method: "admin-review",
-          verified_at: new Date().toISOString()
-        }).eq("id", form.dataset.shelterId);
-        if (error) {
-          dashboardStatus.textContent = error.message;
-          return;
-        }
+      const button = event.target.closest("[data-approve], [data-delete-shelter]");
+      if (!form || !button || button.disabled) return;
+      const deleting = button.hasAttribute("data-delete-shelter");
+      if (deleting && !window.confirm("Delete this shelter and all of its reviews?")) return;
+      button.disabled = true;
+      try {
+        if (deleting) await backend.adminDeleteShelter(form.dataset.shelterId);
+        else await backend.adminUpdateShelter(form.dataset.shelterId, {
+          published: true, verification_status: "admin-approved",
+          verification_method: "admin-review", verified_at: new Date().toISOString()
+        });
         await loadData();
-      }
-      if (event.target.closest("[data-delete-shelter]")) {
-        if (!window.confirm("Delete this shelter and all of its reviews?")) return;
-        const { error } = await db.from("shelters").delete().eq("id", form.dataset.shelterId);
-        if (error) {
-          dashboardStatus.textContent = error.message;
-          return;
-        }
-        await loadData();
-      }
+        dashboardStatus.textContent = deleting ? "Shelter deleted." : "Shelter approved.";
+      } catch (error) { dashboardStatus.textContent = error.message; }
+      finally { button.disabled = false; }
     });
 
     reviewList.addEventListener("click", async (event) => {
       const button = event.target.closest("[data-delete-review]");
-      if (!button || !window.confirm("Delete this review?")) return;
-      const { error } = await db.from("reviews").delete().eq("id", button.dataset.deleteReview);
-      if (error) {
-        dashboardStatus.textContent = error.message;
-        return;
-      }
-      await loadData();
+      if (!button || button.disabled || !window.confirm("Delete this review?")) return;
+      button.disabled = true;
+      try {
+        await backend.adminDeleteReview(button.dataset.deleteReview);
+        await loadData();
+        dashboardStatus.textContent = "Review deleted.";
+      } catch (error) { dashboardStatus.textContent = error.message; }
+      finally { button.disabled = false; }
     });
 
     loadData();

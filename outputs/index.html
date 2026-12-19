@@ -3,9 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://*.tile.openstreetmap.org https://*.tile.openstreetmap.fr https://unpkg.com; connect-src 'self' https://sveiatnrwkzzhvpzdagd.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests">
-  <title>Shelter Finder</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://vector.openstreetmap.org https://unpkg.com; connect-src 'self' https://sveiatnrwkzzhvpzdagd.supabase.co https://vector.openstreetmap.org https://unpkg.com; font-src 'self' data: https://vector.openstreetmap.org; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Shelter Finder | Seoul and Jeju</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.18.0/dist/maplibre-gl.css">
+  <script type="importmap">
+    {"imports":{
+      "leaflet":"https://unpkg.com/leaflet@1.9.4/dist/leaflet-src.esm.js",
+      "maplibre-gl":"https://unpkg.com/maplibre-gl@6.18.0/dist/maplibre-gl.mjs"
+    }}
+  </script>
   <style>
     :root {
       color-scheme: light;
@@ -1140,6 +1148,12 @@
       font-size: 1.5rem;
     }
 
+    button:disabled { cursor: wait; opacity: 0.6; transform: none; }
+    .directory-status { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 20px; color: var(--muted); font-size: 0.85rem; }
+    .directory-status button { padding: 8px 14px; flex-shrink: 0; }
+    .directory-status[data-error="true"] { color: #a44539; }
+    @media (max-width: 500px) { .directory-status { align-items: stretch; flex-direction: column; } }
+
     .actions {
       display: grid;
       grid-template-columns: 1fr;
@@ -1389,19 +1403,12 @@
           <h1 data-i18n="title">Shelter Finder</h1>
         </div>
         <div class="language-control">
-          <label for="language" data-i18n="languageLabel">Language</label>
-          <select id="language" aria-label="Language">
-            <option value="en">English</option>
-            <option value="ko">한국어</option>
-            <option value="el">Ελληνικά</option>
-            <option value="es">Español</option>
-            <option value="fr">Français</option>
-            <option value="it">Italiano</option>
-          </select>
+          <select id="language" aria-label="Language" hidden><option value="en" selected>English</option></select>
+          <a class="admin-link" href="./recommend.html">Find a placement</a>
           <a class="admin-link" href="./admin.html">Admin</a>
         </div>
       </div>
-      <p class="subhead" data-i18n="subhead">Register shelters, browse animal types, check the map, and contact the right place without turning the list into a contest.</p>
+      <p class="subhead" data-i18n="subhead">Find and register animal shelters in Seoul and Jeju, South Korea.</p>
       <div class="mode-picker" aria-label="Choose what you want to do">
         <button class="mode-button" id="register-mode" type="button" data-mode-target="register" aria-pressed="false">
           <strong data-i18n="registerModeButton">Add your shelter</strong>
@@ -1428,7 +1435,7 @@
               <label for="name" data-i18n="nameLabel">Shelter name</label>
               <span class="field-badge" data-i18n="requiredBadge">Required</span>
             </div>
-            <input id="name" name="name" type="text" autocomplete="organization" placeholder="Example: Northside Animal Care" data-i18n-placeholder="namePlaceholder" required>
+            <input id="name" name="name" type="text" autocomplete="organization" placeholder="Example: Northside Animal Care" data-i18n-placeholder="namePlaceholder" required maxlength="120">
           </div>
 
           <div class="field">
@@ -1436,7 +1443,7 @@
               <label for="contact-name" data-i18n="contactNameLabel">Registration contact</label>
               <span class="field-badge" data-i18n="requiredBadge">Required</span>
             </div>
-            <input id="contact-name" name="contactName" type="text" autocomplete="name" placeholder="Example: Maya Lee" data-i18n-placeholder="contactNamePlaceholder" required>
+            <input id="contact-name" name="contactName" type="text" autocomplete="name" placeholder="Example: Alex Kim" data-i18n-placeholder="contactNamePlaceholder" required maxlength="120">
           </div>
 
           <div class="field">
@@ -1444,7 +1451,7 @@
               <label for="email" data-i18n="emailLabel">Registration email</label>
               <span class="field-badge" data-i18n="requiredBadge">Required</span>
             </div>
-            <input id="email" name="email" type="email" autocomplete="email" placeholder="contact@shelter.org" data-i18n-placeholder="emailPlaceholder" required>
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="contact@shelter.org" data-i18n-placeholder="emailPlaceholder" required maxlength="254">
           </div>
 
           <div class="field">
@@ -1452,7 +1459,7 @@
               <label for="website" data-i18n="websiteLabel">Website</label>
               <span class="field-badge" data-i18n="optionalBadge">Optional</span>
             </div>
-            <input id="website" name="website" type="url" autocomplete="url" placeholder="https://example.org" data-i18n-placeholder="websitePlaceholder">
+            <input id="website" name="website" type="url" autocomplete="url" placeholder="https://example.org" data-i18n-placeholder="websitePlaceholder" maxlength="500">
           </div>
 
           <div class="field">
@@ -1460,7 +1467,20 @@
               <label for="phone" data-i18n="phoneLabel">International phone number</label>
               <span class="field-badge" data-i18n="requiredBadge">Required</span>
             </div>
-            <input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="Example: +1 212 555 0148" data-i18n-placeholder="phonePlaceholder" required>
+            <input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="02, 064, or +82 followed by the local number" data-i18n-placeholder="phonePlaceholder" required maxlength="40">
+            <span class="hint" data-i18n="phoneHint">Use 02 for Seoul, 064 for Jeju, or +82 for South Korea.</span>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="region" data-i18n="regionLabel">Region</label>
+              <span class="field-badge" data-i18n="requiredBadge">Required</span>
+            </div>
+            <select id="region" name="region" required>
+              <option value="" data-i18n="regionPlaceholder">Choose Seoul or Jeju</option>
+              <option value="seoul">Seoul</option>
+              <option value="jeju">Jeju</option>
+            </select>
           </div>
 
           <div class="field">
@@ -1468,7 +1488,17 @@
               <label for="location" data-i18n="locationLabel">Location</label>
               <span class="field-badge" data-i18n="requiredBadge">Required</span>
             </div>
-            <input id="location" name="location" type="text" autocomplete="street-address" placeholder="City, region, country" data-i18n-placeholder="locationPlaceholder" required>
+            <input id="location" name="location" type="text" autocomplete="street-address" placeholder="Street address, district, Seoul or Jeju, South Korea" data-i18n-placeholder="locationPlaceholder" maxlength="300" required>
+          </div>
+
+          <div class="field">
+            <div class="label-row"><label for="latitude" data-i18n="latitudeLabel">Latitude</label><span class="field-badge" data-i18n="optionalBadge">Optional</span></div>
+            <input id="latitude" name="latitude" type="number" inputmode="decimal" min="-90" max="90" step="any" placeholder="Exact shelter latitude (optional)">
+          </div>
+          <div class="field">
+            <div class="label-row"><label for="longitude" data-i18n="longitudeLabel">Longitude</label><span class="field-badge" data-i18n="optionalBadge">Optional</span></div>
+            <input id="longitude" name="longitude" type="number" inputmode="decimal" min="-180" max="180" step="any" placeholder="Exact shelter longitude (optional)">
+            <span class="hint" data-i18n="coordinatesHint">Enter both coordinates to show the shelter on the map. Leave both blank if unknown.</span>
           </div>
 
           <div class="form-step">
@@ -1481,7 +1511,7 @@
               <label for="photo" data-i18n="photoLabel">Shelter photo</label>
               <span class="field-badge" data-i18n="optionalBadge">Optional</span>
             </div>
-            <input id="photo" name="photo" type="file" accept="image/*">
+            <input id="photo" name="photo" type="file" accept="image/png,image/jpeg,image/webp">
             <div class="photo-preview">
               <div class="preview-frame preview-empty" id="photo-preview">No photo</div>
               <div class="photo-copy" data-i18n="photoHint">Upload a JPG, PNG, or other image file. Glamour shots welcome; blurry potato photos still count.</div>
@@ -1604,7 +1634,20 @@
           <div class="count" id="shelter-count">0 shelters</div>
         </div>
 
+        <div class="directory-status" id="directory-status-box" role="status" aria-live="polite">
+          <span id="directory-status">Loading saved listings...</span>
+          <button class="secondary" id="refresh-directory" type="button" data-i18n="refreshDirectory">Refresh listings</button>
+        </div>
+
         <div class="filter-bar">
+          <div class="filter-field">
+            <label for="region-filter" data-i18n="regionFilterLabel">Region</label>
+            <select id="region-filter">
+              <option value="all" selected>All Seoul and Jeju</option>
+              <option value="seoul">Seoul</option>
+              <option value="jeju">Jeju</option>
+            </select>
+          </div>
           <div class="filter-field">
             <label for="animal-filter" data-i18n="filterLabel">Filter by animal wanted</label>
             <select id="animal-filter">
@@ -1631,8 +1674,9 @@
             </div>
             <div class="map-status" id="map-status" data-i18n="mapLoading">Loading building map...</div>
           </div>
-          <div class="shelter-map" id="shelter-map" role="application" aria-label="Shelter map with building detail"></div>
-          <p class="map-note" data-i18n="mapNote">Markers use approximate shelter locations. Use the website or phone number to confirm before visiting.</p>
+          <div class="shelter-map" id="shelter-map" role="application" aria-label="English-language map of shelter locations in Seoul and Jeju" data-map-state="loading"></div>
+          <p id="map-fallback" class="map-note" role="status" hidden></p>
+          <p class="map-note"><span data-i18n="mapNote">Markers use coordinates supplied for each shelter. Confirm the address before visiting.</span> English map labels are shown where available. <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Report a map issue</a>.</p>
         </div>
 
         <div class="browse-panel" aria-labelledby="browse-title">
@@ -1667,9 +1711,8 @@
     </main>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0"></script>
   <script src="./config.js"></script>
+  <script src="./backend.js"></script>
   <script>
     const gelInteraction = document.querySelector("#gel-interaction");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1718,8 +1761,17 @@
     const photoInput = document.querySelector("#photo");
     const photoPreview = document.querySelector("#photo-preview");
     const animalFilter = document.querySelector("#animal-filter");
+    const regionFilter = document.querySelector("#region-filter");
     const formStatus = document.querySelector("#form-status");
     const mapStatus = document.querySelector("#map-status");
+    const mapFallback = document.querySelector("#map-fallback");
+    const directoryStatus = document.querySelector("#directory-status");
+    const directoryStatusBox = document.querySelector("#directory-status-box");
+    const refreshDirectory = document.querySelector("#refresh-directory");
+    const backend = window.ShelterBackend;
+    let directoryLoading = false;
+    let directoryLoaded = false;
+    let directoryError = "";
     const shelterMapElement = document.querySelector("#shelter-map");
     const metricTotal = document.querySelector("#metric-total");
     const metricUrgent = document.querySelector("#metric-urgent");
@@ -1728,14 +1780,24 @@
     const animalTypeValues = ["dogs", "cats", "rabbits", "birds", "other"];
     let selectedPhoto = "";
     let shelterMap = null;
+    let vectorMapLayer = null;
+    let mapAvailability = "loading";
     let shelterMarkers = [];
     let shelterMarkerById = new Map();
     let currentMode = "adopt";
     const translations = {
       en: {
-        title: "Shelter Finder",
+        latitudeLabel: "Latitude", longitudeLabel: "Longitude",
+        coordinatesHint: "Enter both coordinates to show the shelter on the map. Leave both blank if unknown.",
+        coordinatePair: "Enter both latitude and longitude, or leave both blank.",
+        refreshDirectory: "Refresh listings", loadingDirectory: "Loading saved listings...",
+        directoryReady: "Saved listings are up to date.", directoryFailed: "Could not load saved listings. Please retry.",
+        savingShelter: "Saving shelter...", shelterSaved: "Shelter saved and published.",
+        regionLabel: "Region", regionPlaceholder: "Choose Seoul or Jeju", regionFilterLabel: "Region",
+        phoneHint: "Use 02 for Seoul, 064 for Jeju, or +82 for South Korea.",
+        title: "Shelter Finder — Seoul & Jeju",
         languageLabel: "Language",
-        subhead: "Register shelters, browse animal types, check the map, and contact the right place without turning the list into a contest.",
+        subhead: "Find and register animal shelters in Seoul and Jeju, South Korea.",
         registerModeButton: "Add your shelter",
         registerModeHint: "Shelters can submit their own contact info, animals, photos, and optional scores.",
         adoptModeButton: "Browse shelters",
@@ -1751,19 +1813,19 @@
         scoreOutOf: "out of 25",
         scoreNoSelection: "No score",
         nameLabel: "Shelter name",
-        namePlaceholder: "Example: Northside Animal Care",
+        namePlaceholder: "Official shelter name",
         contactNameLabel: "Registration contact",
-        contactNamePlaceholder: "Example: Maya Lee",
+        contactNamePlaceholder: "Example: Alex Kim",
         emailLabel: "Registration email",
         emailPlaceholder: "contact@shelter.org",
         websiteLabel: "Website",
         websitePlaceholder: "https://example.org",
-        phoneLabel: "International phone number",
-        phonePlaceholder: "Example: +1 212 555 0148",
-        locationLabel: "Location",
-        locationPlaceholder: "City, region, country",
+        phoneLabel: "Phone number",
+        phonePlaceholder: "02, 064, or +82 followed by the local number",
+        locationLabel: "Shelter address",
+        locationPlaceholder: "Street address, district, Seoul or Jeju, South Korea",
         photoLabel: "Shelter photo",
-        photoHint: "Upload a JPG, PNG, or other image file. Glamour shots welcome; blurry potato photos still count.",
+        photoHint: "Upload a PNG, JPEG, or WebP image, up to 750 KB.",
         animalTypesLabel: "Animal types available (choose up to 5, not the whole zoo)",
         mainTypeLabel: "Main animal type",
         mainTypePlaceholder: "Choose main type",
@@ -1780,11 +1842,11 @@
         summaryMapped: "on the map",
         summarySaved: "saved",
         mapTitle: "Shelter map",
-        mapHelp: "Zoom close to see streets and building outlines where map data is available.",
-        mapLoading: "Loading building map...",
-        mapReady: "Building-detail map ready",
-        mapUnavailable: "Map needs internet to load.",
-        mapNote: "Markers use approximate shelter locations. Use the website or phone number to confirm before visiting.",
+        mapHelp: "Explore Seoul and Jeju with English place labels. Only listings with supplied shelter coordinates have markers.",
+        mapLoading: "Loading English map...",
+        mapReady: "English map ready",
+        mapUnavailable: "English map unavailable. Listings remain available.",
+        mapNote: "Markers use coordinates supplied for each shelter. Confirm the address before visiting.",
         mapButton: "Map",
         zoomMapButton: "Zoom in",
         saveButton: "Save",
@@ -1797,9 +1859,9 @@
         cardMainType: "Main",
         cardContact: "Contact",
         browseTitle: "Browse shelters",
-        browseHelp: "Search by name, city, animal type, or contact. The list behaves better than most inboxes.",
+        browseHelp: "Search shelters in Seoul and Jeju by name, district, animal type, or contact.",
         browseSearchLabel: "Search",
-        browseSearchPlaceholder: "Search shelters or cities",
+        browseSearchPlaceholder: "Search shelters, Seoul, Jeju, or districts",
         browseEmpty: "No shelters match those filters. The filters are being very picky today.",
         callButton: "Call",
         emailButton: "Email",
@@ -1820,514 +1882,41 @@
         currentScore: "Current score",
         addButton: "Register shelter",
         directoryTitle: "Browse shelters",
-        directoryHelp: "Use the animal filter to find dog shelters, cat shelters, or mixed animal shelters.",
-        emptyState: "No shelters added yet. A very quiet list, honestly suspicious.",
+        directoryHelp: "Choose Seoul or Jeju, then filter by the animals you want to help.",
+        emptyState: "No shelters have been registered for Seoul or Jeju yet.",
         noFilterMatches: "No shelters match this animal filter. Try widening the net a little.",
         noPhoto: "No photo yet",
         shelterSingular: "shelter",
         shelterPlural: "shelters"
-      },
-      ko: {
-        title: "보호소 찾기",
-        languageLabel: "언어",
-        subhead: "보호소를 등록하고, 동물 종류로 찾아보고, 지도와 연락처를 확인하세요. 목록을 경쟁처럼 만들지 않습니다.",
-        registerModeButton: "보호소 등록",
-        registerModeHint: "보호소 연락처, 동물, 사진, 선택 점수를 추가하세요.",
-        adoptModeButton: "보호소 둘러보기",
-        adoptModeHint: "개 보호소와 다른 동물 보호소를 찾고, 지도에서 확인한 뒤 연락하세요.",
-        formTitle: "보호소 등록",
-        stepContact: "1. 보호소 기본 정보",
-        requiredNote: "필수 항목은 표시되어 있습니다",
-        requiredBadge: "필수",
-        stepAnimals: "2. 동물과 사진",
-        stepAnimalsNote: "사진은 선택 사항",
-        stepScore: "3. 선택 우선순위 점수",
-        stepScoreNote: "항목당 0-25점",
-        scoreOutOf: "25점 만점",
-        scoreNoSelection: "점수 없음",
-        nameLabel: "보호소 이름",
-        namePlaceholder: "예: 노스사이드 동물 보호소",
-        contactNameLabel: "등록 담당자",
-        contactNamePlaceholder: "예: 김민지",
-        emailLabel: "등록 이메일",
-        emailPlaceholder: "contact@shelter.org",
-        websiteLabel: "웹사이트",
-        websitePlaceholder: "https://example.org",
-        phoneLabel: "국제 전화번호",
-        phonePlaceholder: "예: +82 2 555 0148",
-        locationLabel: "위치",
-        locationPlaceholder: "도시, 지역, 국가",
-        photoLabel: "보호소 사진",
-        photoHint: "JPG, PNG 또는 다른 이미지를 업로드하세요. 멋진 사진도 좋고, 살짝 흐린 사진도 괜찮습니다.",
-        animalTypesLabel: "보호 가능한 동물 종류(최대 5개, 동물원 전체는 말고요)",
-        mainTypeLabel: "대표 동물 종류",
-        mainTypePlaceholder: "대표 종류 선택",
-        mainTypeHint: "이 보호소가 가장 도움이 필요한 동물 종류를 선택하세요.",
-        filterLabel: "원하는 동물로 필터",
-        filterAll: "모든 동물",
-        metricTotal: "표시된 보호소",
-        metricUrgent: "개 보호소",
-        metricAverage: "지도 표시 보호소",
-        summaryTitle: "빠른 요약",
-        summaryShowing: "표시 중",
-        summaryShelters: "보호소",
-        summaryDogFriendly: "개 가능",
-        summaryMapped: "지도 표시",
-        summarySaved: "저장됨",
-        mapTitle: "보호소 지도",
-        mapHelp: "가까이 확대하면 지도 데이터가 있는 곳의 도로와 건물 윤곽이 보입니다.",
-        mapLoading: "건물 상세 지도를 불러오는 중...",
-        mapReady: "건물 상세 지도가 준비되었습니다",
-        mapUnavailable: "지도를 불러오려면 인터넷이 필요합니다.",
-        mapNote: "표시는 대략적인 보호소 위치입니다. 방문 전 웹사이트나 전화로 확인하세요.",
-        mapButton: "지도",
-        zoomMapButton: "확대",
-        saveButton: "저장",
-        savedButton: "저장됨",
-        addedMessage: "보호소가 등록되었습니다. 목록에 새 이웃이 생겼어요.",
-        optionalScoreTitle: "점수",
-        optionalBadge: "선택 사항",
-        optionalScoreHelp: "아직 모르면 비워 두세요. 추측 금지입니다. 점수가 없으면 점수 없음으로 표시됩니다.",
-        notScored: "점수 없음",
-        cardMainType: "대표",
-        cardContact: "담당",
-        browseTitle: "보호소 둘러보기",
-        browseHelp: "이름, 도시, 동물 종류 또는 담당자로 검색하세요. 대부분의 받은편지함보다 얌전합니다.",
-        browseSearchLabel: "검색",
-        browseSearchPlaceholder: "보호소 또는 도시 검색",
-        browseEmpty: "이 필터와 일치하는 보호소가 없습니다. 오늘 필터가 꽤 까다롭네요.",
-        callButton: "전화",
-        emailButton: "이메일",
-        websiteButton: "웹사이트",
-        typeDogs: "개",
-        typeCats: "고양이",
-        typeRabbits: "토끼",
-        typeBirds: "새",
-        typeOther: "기타",
-        animalsLabel: "입양되지 않은 동물",
-        animalsHint: "0점은 수용 여유가 좋고, 25점은 동물이 너무 많다는 뜻입니다.",
-        workersLabel: "직원",
-        workersHint: "0점은 인력이 충분하고, 25점은 인력이 매우 부족하다는 뜻입니다.",
-        foodLabel: "사료 공급",
-        foodHint: "0점은 사료가 충분하고, 25점은 사료가 부족하다는 뜻입니다.",
-        spaceLabel: "보호소 공간",
-        spaceHint: "0점은 공간이 충분하고, 25점은 공간이 부족하다는 뜻입니다.",
-        currentScore: "현재 점수",
-        addButton: "보호소 등록",
-        directoryTitle: "보호소 둘러보기",
-        directoryHelp: "동물 필터로 개, 고양이 또는 여러 동물이 있는 보호소를 찾으세요.",
-        emptyState: "아직 추가된 보호소가 없습니다. 너무 조용해서 살짝 수상합니다.",
-        noFilterMatches: "이 동물 필터와 일치하는 보호소가 없습니다. 범위를 조금 넓혀 보세요.",
-        noPhoto: "사진은 아직 없음",
-        shelterSingular: "보호소",
-        shelterPlural: "보호소"
-      },
-      el: {
-        title: "Εύρεση Καταφυγίων",
-        languageLabel: "Γλώσσα",
-        subhead: "Καταχωρίστε καταφύγια, βρείτε τύπους ζώων, δείτε τον χάρτη και επικοινωνήστε χωρίς κατάταξη.",
-        registerModeButton: "Εγγραφή καταφυγίου",
-        registerModeHint: "Προσθέστε στοιχεία, ζώα, φωτογραφίες και προαιρετικούς βαθμούς.",
-        adoptModeButton: "Περιήγηση καταφυγίων",
-        adoptModeHint: "Βρείτε καταφύγια σκύλων και άλλα καταφύγια ζώων, με χάρτη και στοιχεία επικοινωνίας.",
-        formTitle: "Εγγραφή καταφυγίου",
-        stepContact: "1. Βασικά καταφυγίου",
-        requiredNote: "Τα υποχρεωτικά πεδία επισημαίνονται",
-        requiredBadge: "Υποχρεωτικό",
-        stepAnimals: "2. Ζώα και φωτογραφία",
-        stepAnimalsNote: "Η φωτογραφία είναι προαιρετική",
-        stepScore: "3. Προαιρετική βαθμολογία προτεραιότητας",
-        stepScoreNote: "0 έως 25 ανά πεδίο",
-        scoreOutOf: "από 25",
-        scoreNoSelection: "Χωρίς βαθμό",
-        nameLabel: "Όνομα καταφυγίου",
-        namePlaceholder: "Παράδειγμα: Northside Animal Care",
-        contactNameLabel: "Υπεύθυνος εγγραφής",
-        contactNamePlaceholder: "Παράδειγμα: Maria Lee",
-        emailLabel: "Email εγγραφής",
-        emailPlaceholder: "contact@shelter.org",
-        websiteLabel: "Ιστότοπος",
-        websitePlaceholder: "https://example.org",
-        phoneLabel: "Διεθνής αριθμός τηλεφώνου",
-        phonePlaceholder: "Παράδειγμα: +30 21 0555 0148",
-        locationLabel: "Τοποθεσία",
-        locationPlaceholder: "Πόλη, περιοχή, χώρα",
-        photoLabel: "Φωτογραφία καταφυγίου",
-        photoHint: "Ανεβάστε JPG, PNG ή άλλη εικόνα. Οι καλές πόζες βοηθούν, οι θολές φωτογραφίες συγχωρούνται.",
-        animalTypesLabel: "Διαθέσιμοι τύποι ζώων (έως 5, όχι ολόκληρος ζωολογικός κήπος)",
-        mainTypeLabel: "Κύριος τύπος ζώου",
-        mainTypePlaceholder: "Επιλέξτε κύριο τύπο",
-        mainTypeHint: "Επιλέξτε τον τύπο ζώου με τη μεγαλύτερη ανάγκη βοήθειας.",
-        filterLabel: "Φίλτρο ζώου που θέλετε",
-        filterAll: "Όλα τα ζώα",
-        metricTotal: "Καταφύγια που εμφανίζονται",
-        metricUrgent: "Καταφύγια σκύλων",
-        metricAverage: "Καταφύγια στον χάρτη",
-        summaryTitle: "Γρήγορη σύνοψη",
-        summaryShowing: "Εμφανίζονται",
-        summaryShelters: "καταφύγια",
-        summaryDogFriendly: "με σκύλους",
-        summaryMapped: "στον χάρτη",
-        summarySaved: "αποθηκευμένα",
-        mapTitle: "Χάρτης καταφυγίων",
-        mapHelp: "Κάντε κοντινό ζουμ για δρόμους και περιγράμματα κτιρίων όπου υπάρχουν δεδομένα.",
-        mapLoading: "Φόρτωση χάρτη κτιρίων...",
-        mapReady: "Ο χάρτης λεπτομερειών είναι έτοιμος",
-        mapUnavailable: "Ο χάρτης χρειάζεται διαδίκτυο για να φορτώσει.",
-        mapNote: "Οι δείκτες δείχνουν προσεγγιστικές τοποθεσίες. Επιβεβαιώστε από τον ιστότοπο ή το τηλέφωνο πριν την επίσκεψη.",
-        mapButton: "Χάρτης",
-        zoomMapButton: "Ζουμ",
-        saveButton: "Αποθήκευση",
-        savedButton: "Αποθηκεύτηκε",
-        addedMessage: "Το καταφύγιο καταχωρίστηκε. Η λίστα απέκτησε νέο συγκάτοικο.",
-        optionalScoreTitle: "Βαθμολογία",
-        optionalBadge: "Προαιρετικό",
-        optionalScoreHelp: "Αφήστε τα κενά αν δεν γνωρίζετε ακόμη. Χωρίς μαντεψιές: οι καταχωρίσεις χωρίς βαθμούς εμφανίζονται χωρίς βαθμολογία.",
-        notScored: "Χωρίς βαθμολογία",
-        cardMainType: "Κύριο",
-        cardContact: "Επαφή",
-        browseTitle: "Περιήγηση καταφυγίων",
-        browseHelp: "Αναζητήστε με όνομα, πόλη, τύπο ζώου ή επαφή. Η λίστα φέρεται καλύτερα από πολλά inbox.",
-        browseSearchLabel: "Αναζήτηση",
-        browseSearchPlaceholder: "Αναζήτηση καταφυγίων ή πόλεων",
-        browseEmpty: "Κανένα καταφύγιο δεν ταιριάζει. Τα φίλτρα είναι πολύ απαιτητικά σήμερα.",
-        callButton: "Κλήση",
-        emailButton: "Email",
-        websiteButton: "Ιστότοπος",
-        typeDogs: "Σκύλοι",
-        typeCats: "Γάτες",
-        typeRabbits: "Κουνέλια",
-        typeBirds: "Πουλιά",
-        typeOther: "Άλλο",
-        animalsLabel: "Μη υιοθετημένα ζώα",
-        animalsHint: "Το 0 σημαίνει άνετο φορτίο ζώων· το 25 σημαίνει υπερβολικά πολλά ζώα.",
-        workersLabel: "Εργαζόμενοι",
-        workersHint: "Το 0 σημαίνει ισχυρή στελέχωση· το 25 σημαίνει σοβαρή έλλειψη προσωπικού.",
-        foodLabel: "Προμήθεια τροφής",
-        foodHint: "Το 0 σημαίνει επαρκής τροφή· το 25 σημαίνει χαμηλή προμήθεια τροφής.",
-        spaceLabel: "Χώρος καταφυγίου",
-        spaceHint: "Το 0 σημαίνει αρκετός χώρος· το 25 σημαίνει έλλειψη χώρου.",
-        currentScore: "Τρέχουσα βαθμολογία",
-        addButton: "Εγγραφή",
-        directoryTitle: "Περιήγηση καταφυγίων",
-        directoryHelp: "Χρησιμοποιήστε το φίλτρο ζώου για καταφύγια σκύλων, γατών ή μικτά καταφύγια.",
-        emptyState: "Δεν έχουν προστεθεί καταφύγια. Ησυχία που σχεδόν φαίνεται ύποπτη.",
-        noFilterMatches: "Κανένα καταφύγιο δεν ταιριάζει με αυτό το φίλτρο. Ανοίξτε λίγο το δίχτυ.",
-        noPhoto: "Χωρίς φωτογραφία ακόμη",
-        shelterSingular: "καταφύγιο",
-        shelterPlural: "καταφύγια"
-      },
-      es: {
-        title: "Buscador de Refugios",
-        languageLabel: "Idioma",
-        subhead: "Registra refugios, explora tipos de animales, revisa el mapa y contacta sin convertir la lista en una competencia.",
-        registerModeButton: "Registrar refugio",
-        registerModeHint: "Agrega contacto, animales, fotos y puntuaciones opcionales.",
-        adoptModeButton: "Explorar refugios",
-        adoptModeHint: "Encuentra refugios de perros y otros refugios de animales, con mapa y contacto.",
-        formTitle: "Registrar refugio",
-        stepContact: "1. Datos básicos",
-        requiredNote: "Los campos obligatorios están marcados",
-        requiredBadge: "Obligatorio",
-        stepAnimals: "2. Animales y foto",
-        stepAnimalsNote: "La foto es opcional",
-        stepScore: "3. Puntuación opcional",
-        stepScoreNote: "0 a 25 por campo",
-        scoreOutOf: "de 25",
-        scoreNoSelection: "Sin puntuación",
-        nameLabel: "Nombre del refugio",
-        namePlaceholder: "Ejemplo: Northside Animal Care",
-        contactNameLabel: "Contacto de registro",
-        contactNamePlaceholder: "Ejemplo: Maya Lee",
-        emailLabel: "Correo de registro",
-        emailPlaceholder: "contact@shelter.org",
-        websiteLabel: "Sitio web",
-        websitePlaceholder: "https://example.org",
-        phoneLabel: "Número telefónico internacional",
-        phonePlaceholder: "Ejemplo: +34 91 555 0148",
-        locationLabel: "Ubicación",
-        locationPlaceholder: "Ciudad, región, país",
-        photoLabel: "Foto del refugio",
-        photoHint: "Sube JPG, PNG u otra imagen. Las fotos con estilo ayudan; las borrosas también sobreviven.",
-        animalTypesLabel: "Tipos de animales disponibles (elige hasta 5, no todo el zoológico)",
-        mainTypeLabel: "Tipo principal de animal",
-        mainTypePlaceholder: "Elige tipo principal",
-        mainTypeHint: "Elige el tipo de animal con el que este refugio necesita más ayuda.",
-        filterLabel: "Filtrar por animal deseado",
-        filterAll: "Todos los animales",
-        metricTotal: "Refugios mostrados",
-        metricUrgent: "Refugios con perros",
-        metricAverage: "Refugios en mapa",
-        summaryTitle: "Resumen rápido",
-        summaryShowing: "Mostrando",
-        summaryShelters: "refugios",
-        summaryDogFriendly: "con perros",
-        summaryMapped: "en el mapa",
-        summarySaved: "guardados",
-        mapTitle: "Mapa de refugios",
-        mapHelp: "Acércate para ver calles y contornos de edificios donde haya datos disponibles.",
-        mapLoading: "Cargando mapa con edificios...",
-        mapReady: "Mapa con detalle de edificios listo",
-        mapUnavailable: "El mapa necesita internet para cargarse.",
-        mapNote: "Los marcadores usan ubicaciones aproximadas. Confirma en el sitio web o por teléfono antes de visitar.",
-        mapButton: "Mapa",
-        zoomMapButton: "Acercar",
-        saveButton: "Guardar",
-        savedButton: "Guardado",
-        addedMessage: "Refugio registrado. La lista acaba de ganar un nuevo compañero.",
-        optionalScoreTitle: "Puntuación",
-        optionalBadge: "Opcional",
-        optionalScoreHelp: "Déjalo en blanco si todavía no lo sabes. Sin adivinanzas: los listados sin puntuación se muestran como no puntuados.",
-        notScored: "Sin puntuación",
-        cardMainType: "Principal",
-        cardContact: "Contacto",
-        browseTitle: "Explorar refugios",
-        browseHelp: "Busca por nombre, ciudad, tipo de animal o contacto. La lista se porta mejor que muchos correos.",
-        browseSearchLabel: "Buscar",
-        browseSearchPlaceholder: "Buscar refugios o ciudades",
-        browseEmpty: "Ningún refugio coincide con esos filtros. Hoy están muy exigentes.",
-        callButton: "Llamar",
-        emailButton: "Email",
-        websiteButton: "Sitio web",
-        typeDogs: "Perros",
-        typeCats: "Gatos",
-        typeRabbits: "Conejos",
-        typeBirds: "Aves",
-        typeOther: "Otro",
-        animalsLabel: "Animales no adoptados",
-        animalsHint: "0 significa carga cómoda; 25 significa demasiados animales esperando.",
-        workersLabel: "Trabajadores",
-        workersHint: "0 significa personal suficiente; 25 significa falta grave de personal.",
-        foodLabel: "Suministro de comida",
-        foodHint: "0 significa comida suficiente; 25 significa poco suministro de comida.",
-        spaceLabel: "Espacio del refugio",
-        spaceHint: "0 significa espacio suficiente; 25 significa falta de espacio.",
-        currentScore: "Puntuación actual",
-        addButton: "Registrar refugio",
-        directoryTitle: "Explorar refugios",
-        directoryHelp: "Usa el filtro de animales para encontrar refugios de perros, gatos o animales mixtos.",
-        emptyState: "Todavía no hay refugios agregados. Una lista tan silenciosa que sospecha de sí misma.",
-        noFilterMatches: "Ningún refugio coincide con este filtro. Prueba abrir un poco la red.",
-        noPhoto: "Sin foto todavía",
-        shelterSingular: "refugio",
-        shelterPlural: "refugios"
-      },
-      fr: {
-        title: "Recherche de Refuges",
-        languageLabel: "Langue",
-        subhead: "Enregistrez des refuges, parcourez les types d'animaux, consultez la carte et contactez sans transformer la liste en concours.",
-        registerModeButton: "Enregistrer un refuge",
-        registerModeHint: "Ajoutez contact, animaux, photos et scores facultatifs.",
-        adoptModeButton: "Parcourir les refuges",
-        adoptModeHint: "Trouvez des refuges avec chiens et d'autres refuges pour animaux, avec carte et contacts.",
-        formTitle: "Enregistrer un refuge",
-        stepContact: "1. Infos du refuge",
-        requiredNote: "Les champs obligatoires sont indiqués",
-        requiredBadge: "Obligatoire",
-        stepAnimals: "2. Animaux et photo",
-        stepAnimalsNote: "La photo est facultative",
-        stepScore: "3. Score de priorité facultatif",
-        stepScoreNote: "0 à 25 par champ",
-        scoreOutOf: "sur 25",
-        scoreNoSelection: "Pas de score",
-        nameLabel: "Nom du refuge",
-        namePlaceholder: "Exemple : Northside Animal Care",
-        contactNameLabel: "Contact d'inscription",
-        contactNamePlaceholder: "Exemple : Maya Lee",
-        emailLabel: "Email d'inscription",
-        emailPlaceholder: "contact@shelter.org",
-        websiteLabel: "Site web",
-        websitePlaceholder: "https://example.org",
-        phoneLabel: "Numéro de téléphone international",
-        phonePlaceholder: "Exemple : +33 1 55 55 01 48",
-        locationLabel: "Lieu",
-        locationPlaceholder: "Ville, région, pays",
-        photoLabel: "Photo du refuge",
-        photoHint: "Importez un JPG, PNG ou une autre image. Les belles poses aident; les photos floues sont tolérées.",
-        animalTypesLabel: "Types d'animaux disponibles (jusqu'à 5, pas tout le zoo)",
-        mainTypeLabel: "Type d'animal principal",
-        mainTypePlaceholder: "Choisir le type principal",
-        mainTypeHint: "Choisissez le type d'animal pour lequel ce refuge a le plus besoin d'aide.",
-        filterLabel: "Filtrer par animal souhaité",
-        filterAll: "Tous les animaux",
-        metricTotal: "Refuges affichés",
-        metricUrgent: "Refuges avec chiens",
-        metricAverage: "Refuges sur carte",
-        summaryTitle: "Résumé rapide",
-        summaryShowing: "Affichage de",
-        summaryShelters: "refuges",
-        summaryDogFriendly: "avec chiens",
-        summaryMapped: "sur la carte",
-        summarySaved: "enregistrés",
-        mapTitle: "Carte des refuges",
-        mapHelp: "Zoomez pour voir les rues et contours de bâtiments quand les données existent.",
-        mapLoading: "Chargement de la carte avec bâtiments...",
-        mapReady: "Carte détaillée prête",
-        mapUnavailable: "La carte nécessite internet pour se charger.",
-        mapNote: "Les marqueurs indiquent des positions approximatives. Confirmez sur le site web ou par téléphone avant de visiter.",
-        mapButton: "Carte",
-        zoomMapButton: "Zoomer",
-        saveButton: "Enregistrer",
-        savedButton: "Enregistré",
-        addedMessage: "Refuge enregistré. La liste a officiellement un nouveau colocataire.",
-        optionalScoreTitle: "Score",
-        optionalBadge: "Facultatif",
-        optionalScoreHelp: "Laissez ces champs vides si vous ne savez pas encore. Pas de devinettes: les annonces sans score indiquent non noté.",
-        notScored: "Non noté",
-        cardMainType: "Principal",
-        cardContact: "Contact",
-        browseTitle: "Parcourir les refuges",
-        browseHelp: "Recherchez par nom, ville, type d'animal ou contact. La liste se comporte mieux que beaucoup de boîtes mail.",
-        browseSearchLabel: "Recherche",
-        browseSearchPlaceholder: "Rechercher refuges ou villes",
-        browseEmpty: "Aucun refuge ne correspond à ces filtres. Ils sont très exigeants aujourd'hui.",
-        callButton: "Appeler",
-        emailButton: "Email",
-        websiteButton: "Site web",
-        typeDogs: "Chiens",
-        typeCats: "Chats",
-        typeRabbits: "Lapins",
-        typeBirds: "Oiseaux",
-        typeOther: "Autre",
-        animalsLabel: "Animaux non adoptés",
-        animalsHint: "0 signifie une charge confortable; 25 signifie trop d'animaux en attente.",
-        workersLabel: "Employés",
-        workersHint: "0 signifie une équipe solide; 25 signifie un gros manque de personnel.",
-        foodLabel: "Réserve de nourriture",
-        foodHint: "0 signifie assez de nourriture; 25 signifie une réserve faible.",
-        spaceLabel: "Espace du refuge",
-        spaceHint: "0 signifie assez d'espace; 25 signifie un manque d'espace.",
-        currentScore: "Score actuel",
-        addButton: "Enregistrer",
-        directoryTitle: "Parcourir les refuges",
-        directoryHelp: "Utilisez le filtre animal pour trouver des refuges avec chiens, chats ou animaux variés.",
-        emptyState: "Aucun refuge ajouté pour le moment. Une liste si calme qu'elle devient suspecte.",
-        noFilterMatches: "Aucun refuge ne correspond à ce filtre. Essayez d'élargir un peu le filet.",
-        noPhoto: "Pas encore de photo",
-        shelterSingular: "refuge",
-        shelterPlural: "refuges"
-      },
-      it: {
-        title: "Trova Rifugi",
-        languageLabel: "Lingua",
-        subhead: "Registra rifugi, sfoglia i tipi di animali, controlla la mappa e contatta senza trasformare la lista in una gara.",
-        registerModeButton: "Registra un rifugio",
-        registerModeHint: "Aggiungi contatti, animali, foto e punteggi opzionali.",
-        adoptModeButton: "Sfoglia rifugi",
-        adoptModeHint: "Trova rifugi con cani e altri rifugi per animali, con mappa e contatti.",
-        formTitle: "Registra un rifugio",
-        stepContact: "1. Dati del rifugio",
-        requiredNote: "I campi obbligatori sono segnati",
-        requiredBadge: "Obbligatorio",
-        stepAnimals: "2. Animali e foto",
-        stepAnimalsNote: "La foto è facoltativa",
-        stepScore: "3. Punteggio opzionale",
-        stepScoreNote: "0-25 per campo",
-        scoreOutOf: "su 25",
-        scoreNoSelection: "Nessun punteggio",
-        nameLabel: "Nome del rifugio",
-        namePlaceholder: "Esempio: Northside Animal Care",
-        contactNameLabel: "Contatto registrazione",
-        contactNamePlaceholder: "Esempio: Maya Lee",
-        emailLabel: "Email registrazione",
-        emailPlaceholder: "contact@shelter.org",
-        websiteLabel: "Sito web",
-        websitePlaceholder: "https://example.org",
-        phoneLabel: "Numero di telefono internazionale",
-        phonePlaceholder: "Esempio: +39 06 5550 148",
-        locationLabel: "Posizione",
-        locationPlaceholder: "Città, regione, paese",
-        photoLabel: "Foto del rifugio",
-        photoHint: "Carica JPG, PNG o un'altra immagine. Le foto glamour aiutano; quelle sfocate passano comunque.",
-        animalTypesLabel: "Tipi di animali disponibili (fino a 5, non tutto lo zoo)",
-        mainTypeLabel: "Tipo principale di animale",
-        mainTypePlaceholder: "Scegli tipo principale",
-        mainTypeHint: "Scegli il tipo di animale per cui questo rifugio ha più bisogno di aiuto.",
-        filterLabel: "Filtra per animale desiderato",
-        filterAll: "Tutti gli animali",
-        metricTotal: "Rifugi mostrati",
-        metricUrgent: "Rifugi con cani",
-        metricAverage: "Rifugi su mappa",
-        summaryTitle: "Riepilogo rapido",
-        summaryShowing: "Mostrando",
-        summaryShelters: "rifugi",
-        summaryDogFriendly: "con cani",
-        summaryMapped: "sulla mappa",
-        summarySaved: "salvati",
-        mapTitle: "Mappa dei rifugi",
-        mapHelp: "Avvicina lo zoom per vedere strade e sagome degli edifici dove i dati sono disponibili.",
-        mapLoading: "Caricamento mappa con edifici...",
-        mapReady: "Mappa dettagliata pronta",
-        mapUnavailable: "La mappa richiede internet per caricarsi.",
-        mapNote: "I marker usano posizioni approssimative. Conferma su sito web o telefono prima di visitare.",
-        mapButton: "Mappa",
-        zoomMapButton: "Ingrandisci",
-        saveButton: "Salva",
-        savedButton: "Salvato",
-        addedMessage: "Rifugio registrato. La lista ha ufficialmente un nuovo coinquilino.",
-        optionalScoreTitle: "Punteggio",
-        optionalBadge: "Facoltativo",
-        optionalScoreHelp: "Lascia vuoto se non lo sai ancora. Niente indovinelli: gli annunci senza punteggio risultano non valutati.",
-        notScored: "Non valutato",
-        cardMainType: "Principale",
-        cardContact: "Contatto",
-        browseTitle: "Sfoglia rifugi",
-        browseHelp: "Cerca per nome, città, tipo di animale o contatto. La lista si comporta meglio di molte inbox.",
-        browseSearchLabel: "Cerca",
-        browseSearchPlaceholder: "Cerca rifugi o città",
-        browseEmpty: "Nessun rifugio corrisponde a quei filtri. Oggi sono molto esigenti.",
-        callButton: "Chiama",
-        emailButton: "Email",
-        websiteButton: "Sito web",
-        typeDogs: "Cani",
-        typeCats: "Gatti",
-        typeRabbits: "Conigli",
-        typeBirds: "Uccelli",
-        typeOther: "Altro",
-        animalsLabel: "Animali non adottati",
-        animalsHint: "0 significa carico tranquillo; 25 significa troppi animali in attesa.",
-        workersLabel: "Operatori",
-        workersHint: "0 significa personale sufficiente; 25 significa grave mancanza di personale.",
-        foodLabel: "Scorte di cibo",
-        foodHint: "0 significa cibo sufficiente; 25 significa scorte basse.",
-        spaceLabel: "Spazio del rifugio",
-        spaceHint: "0 significa spazio sufficiente; 25 significa mancanza di spazio.",
-        currentScore: "Punteggio attuale",
-        addButton: "Registra rifugio",
-        directoryTitle: "Sfoglia rifugi",
-        directoryHelp: "Usa il filtro animali per trovare rifugi con cani, gatti o animali misti.",
-        emptyState: "Nessun rifugio aggiunto. Una lista così silenziosa da sembrare sospetta.",
-        noFilterMatches: "Nessun rifugio corrisponde a questo filtro. Prova ad allargare un po' la rete.",
-        noPhoto: "Ancora nessuna foto",
-        shelterSingular: "rifugio",
-        shelterPlural: "rifugi"
       }
     };
+
+    const regionDetails = {
+      seoul: { label: "Seoul", center: [37.5665, 126.9780], zoom: 11 },
+      jeju: { label: "Jeju", center: [33.4996, 126.5312], zoom: 10 }
+    };
+
+    function regionLabel(region) {
+      return regionDetails[region]?.label || "Unassigned (legacy)";
+    }
+
+    function regionScopeLabel() {
+      return regionDetails[regionFilter.value]?.label || "Seoul and Jeju";
+    }
 
     function createId() {
       return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
     }
 
     const storageKeys = {
-      registered: "shelter-priority-registered-v1",
       saved: "shelter-priority-saved-v1"
     };
-
-    const backendConfig = window.SHELTER_SUPABASE || null;
-    const hasSharedBackend = Boolean(
-      backendConfig &&
-      backendConfig.url &&
-      backendConfig.anonKey &&
-      window.supabase
-    );
-    const sharedDb = hasSharedBackend
-      ? window.supabase.createClient(backendConfig.url, backendConfig.anonKey)
-      : null;
 
     function fromDbShelter(row) {
       return {
         id: row.id,
         name: row.name,
+        region: row.region || null,
         contactName: row.contact_name || "",
         email: row.email || "",
         website: row.website || "",
@@ -2350,106 +1939,27 @@
       };
     }
 
-    function toDbShelter(shelter) {
-      return {
-        name: shelter.name,
-        contact_name: shelter.contactName,
-        email: shelter.email,
-        website: shelter.website || null,
-        phone: shelter.phone,
-        location: shelter.location,
-        photo: shelter.photo || null,
-        scored: Boolean(shelter.scored),
-        main_type: shelter.mainType,
-        animal_types: shelter.animalTypes,
-        animals: shelter.animals,
-        workers: shelter.workers,
-        food: shelter.food,
-        space: shelter.space,
-        latitude: shelter.mapDot ? shelter.mapDot.lat : null,
-        longitude: shelter.mapDot ? shelter.mapDot.lng : null
-      };
-    }
-
     async function loadSheltersFromBackend() {
-      if (!sharedDb) {
-        return readStoredArray(storageKeys.registered)
-          .filter((shelter) => shelter && !shelter.builtIn);
-      }
-
-      const { data, error } = await sharedDb
-        .from("shelters")
-        .select("*")
-        .eq("published", true)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return (data || []).map(fromDbShelter);
+      return (await backend.listShelters()).map(fromDbShelter);
     }
 
     async function publishShelter(shelter) {
-      if (!sharedDb) {
-        shelters.push(shelter);
-        persistRegisteredShelters();
-        return shelter;
-      }
-
-      const response = await fetch(
-        backendConfig.url + "/functions/v1/submit-shelter",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(shelter)
-        }
-      );
-
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        const error = new Error(payload.error || "Submission failed");
-        error.status = response.status;
-        throw error;
-      }
-
-      const published = fromDbShelter(payload.shelter);
+      const published = fromDbShelter(await backend.submitShelter(shelter));
       shelters.unshift(published);
       return published;
     }
 
     function fromDbReview(row) {
-      return {
-        id: row.id,
-        shelterId: row.shelter_id,
-        name: row.reviewer_name,
-        rating: Number(row.rating),
-        comment: row.comment,
-        createdAt: row.created_at
-      };
+      return { id: row.id, shelterId: row.shelter_id, name: row.reviewer_name,
+        rating: Number(row.rating), comment: row.comment, createdAt: row.created_at };
     }
 
     async function loadReviewsFromBackend() {
-      if (!sharedDb) return [];
-      const { data, error } = await sharedDb
-        .from("reviews")
-        .select("*")
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return (data || []).map(fromDbReview);
+      return (await backend.listReviews()).map(fromDbReview);
     }
 
     async function publishReview(review) {
-      if (!sharedDb) throw new Error("Shared reviews are unavailable in this preview.");
-      const response = await fetch(backendConfig.url + "/functions/v1/submit-review", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(review)
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        const error = new Error(payload.error || "Review could not be saved.");
-        error.status = response.status;
-        throw error;
-      }
-      const saved = fromDbReview(payload.review);
+      const saved = fromDbReview(await backend.submitReview(review));
       reviews.unshift(saved);
       return saved;
     }
@@ -2472,17 +1982,10 @@
       }
     }
 
-    // No demo/example shelters are seeded. Data is loaded from the shared
-    // database when configured, otherwise localStorage is used for development.
+    // Shelters and reviews are server-persisted. Only this browser's saved-listing IDs use localStorage.
     let shelters = [];
     let reviews = [];
     let savedShelterIds = new Set(readStoredArray(storageKeys.saved));
-
-    function persistRegisteredShelters() {
-      if (!sharedDb) {
-        writeStoredArray(storageKeys.registered, shelters);
-      }
-    }
 
     function persistSavedShelters() {
       writeStoredArray(storageKeys.saved, [...savedShelterIds]);
@@ -2496,7 +1999,7 @@
 
     function getFormScores() {
       return Object.fromEntries(
-        scoreFields.map((field) => [field, clampScore(form.elements[field].value)])
+        scoreFields.map((field) => [field, form.elements[field].value.trim() === "" ? null : clampScore(form.elements[field].value)])
       );
     }
 
@@ -2532,7 +2035,7 @@
     }
 
     function currentText() {
-      return translations[language.value] || translations.en;
+      return translations.en;
     }
 
     function updatePhotoPreview() {
@@ -2575,7 +2078,8 @@
 
     function applyTranslations() {
       const text = currentText();
-      document.documentElement.lang = language.value;
+      language.value = "en";
+      document.documentElement.lang = "en";
       document.querySelectorAll("[data-i18n]").forEach((element) => {
         element.textContent = text[element.dataset.i18n];
       });
@@ -2586,6 +2090,7 @@
       updatePhotoPreview();
       updateLiveScore();
       render();
+      updateDirectoryStatus();
     }
 
     function updateLiveScore() {
@@ -2610,41 +2115,92 @@
       setTimeout(() => shelterMap && shelterMap.invalidateSize(), 0);
     }
 
-    function initShelterMap() {
-      const text = currentText();
-      if (!window.L || !shelterMapElement) {
-        mapStatus.textContent = text.mapUnavailable;
-        return;
+    function englishVectorStyle(sourceStyle) {
+      const style = structuredClone(sourceStyle);
+      for (const layer of style.layers || []) {
+        if (layer.type === "symbol" && layer.layout && layer.layout["text-field"] !== undefined) {
+          // Never fall back to the local-language name property.
+          layer.layout["text-field"] = ["coalesce", ["get", "name_en"], ["get", "ref"], ""];
+        }
       }
+      return style;
+    }
 
-      shelterMap = L.map(shelterMapElement, {
-        center: [40, -30],
-        zoom: 2,
-        worldCopyJump: true
-      });
+    function updateMapAvailability() {
+      shelterMapElement.dataset.mapState = mapAvailability;
+      if (mapAvailability === "loading") mapStatus.textContent = currentText().mapLoading;
+      else if (mapAvailability === "unavailable") mapStatus.textContent = currentText().mapUnavailable;
+      else if (shelterMarkers.length) mapStatus.textContent = currentText().mapReady;
+      else mapStatus.textContent = "English map ready. No shelter coordinates to display for " + regionScopeLabel() + ".";
+    }
 
-      const buildingDetail = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "&copy; OpenStreetMap contributors",
-        maxZoom: 19
-      });
+    function showMapUnavailable(error) {
+      mapAvailability = "unavailable";
+      mapFallback.hidden = false;
+      mapFallback.textContent = "The English map could not be loaded. Check your connection and WebGL support, then reload to retry. Shelter listings and contact details remain available.";
+      updateMapAvailability();
+      console.warn("English vector map unavailable:", error);
+    }
 
-      const humanitarianDetail = L.tileLayer("https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png", {
-        attribution: "&copy; OpenStreetMap contributors, Humanitarian OpenStreetMap Team",
-        maxZoom: 20
-      });
+    async function initShelterMap() {
+      mapAvailability = "loading";
+      updateMapAvailability();
+      let timeout;
+      const controller = new AbortController();
+      try {
+        const resources = await Promise.race([
+          Promise.all([
+            import("leaflet"),
+            import("maplibre-gl"),
+            import("https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/dist/leaflet-maplibre-gl.mjs"),
+            fetch(window.SHELTER_MAP_STYLE_URL || "https://vector.openstreetmap.org/styles/shortbread/colorful.json", {
+              credentials: "omit", signal: controller.signal
+            }).then((response) => {
+              if (!response.ok) throw new Error("Map style request failed.");
+              return response.json();
+            })
+          ]),
+          new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error("Map resources timed out.")), 20000); })
+        ]);
+        clearTimeout(timeout);
+        const [leaflet, maplibre, bridge, publishedStyle] = resources;
+        if (!leaflet.map || !maplibre.Map || typeof bridge.maplibreGL !== "function") throw new Error("Map libraries are unavailable.");
+        // A same-origin worker avoids CDN/blob module-worker startup failures.
+        // The pinned official worker is shipped with this site, using .js so
+        // both the local server and static hosts serve a JavaScript MIME type.
+        maplibre.setWorkerUrl(new URL("./vendor/maplibre-gl-worker-6.18.0.js", document.baseURI).href);
+        window.L = leaflet;
+        shelterMap = L.map(shelterMapElement, {
+          center: [35.5, 126.8], zoom: 7, minZoom: 1, maxZoom: 19,
+          maxBounds: [[-85.0511, -180], [85.0511, 180]], maxBoundsViscosity: 1,
+          worldCopyJump: true
+        });
+        shelterMap.attributionControl.addAttribution('&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>');
+        vectorMapLayer = bridge.maplibreGL({
+          style: englishVectorStyle(publishedStyle),
+          attributionControl: false,
+          interactive: false
+        }).addTo(shelterMap);
+        const vectorMap = vectorMapLayer.getMaplibreMap();
+        vectorMap.on("load", () => {
+          mapAvailability = "ready";
+          mapFallback.hidden = true;
+          updateMapAvailability();
+        });
+        vectorMap.on("error", (event) => showMapUnavailable(event.error || event));
+        vectorMap.on("webglcontextlost", () => showMapUnavailable(new Error("WebGL context lost.")));
+        renderShelterMap(getVisibleShelters());
+      } catch (error) {
+        clearTimeout(timeout);
+        controller.abort();
+        showMapUnavailable(error);
+      }
+    }
 
-      buildingDetail.addTo(shelterMap);
-
-      L.control.layers(
-        {
-          "Building detail": buildingDetail,
-          "High-detail streets": humanitarianDetail
-        },
-        {},
-        { collapsed: false }
-      ).addTo(shelterMap);
-
-      mapStatus.textContent = text.mapReady;
+    function fitRegionMapView() {
+      const region = regionDetails[regionFilter.value];
+      if (region) shelterMap.setView(region.center, region.zoom);
+      else shelterMap.fitBounds([[33.05, 125.9], [37.85, 127.4]], { padding: [16, 16], maxZoom: 7 });
     }
 
     function renderShelterMap(sheltersToShow) {
@@ -2658,7 +2214,7 @@
       const mappedShelters = sheltersToShow.filter((shelter) => shelter.mapDot);
       mappedShelters.forEach((shelter) => {
         const marker = L.marker([shelter.mapDot.lat, shelter.mapDot.lng]).addTo(shelterMap);
-        marker.bindPopup(`<strong>${escapeHtml(shelter.name)}</strong><br>${escapeHtml(shelter.location)}`);
+        marker.bindPopup(`<strong>${escapeHtml(shelter.name)}</strong><br>${escapeHtml(regionLabel(shelter.region))}<br>${escapeHtml(shelter.location)}`);
         shelterMarkers.push(marker);
         shelterMarkerById.set(shelter.id, marker);
       });
@@ -2666,11 +2222,10 @@
       if (shelterMarkers.length) {
         const group = L.featureGroup(shelterMarkers);
         shelterMap.fitBounds(group.getBounds().pad(0.18), { maxZoom: 15 });
-        mapStatus.textContent = text.mapReady;
       } else {
-        shelterMap.setView([40, -30], 2);
-        mapStatus.textContent = text.browseEmpty;
+        fitRegionMapView();
       }
+      updateMapAvailability();
     }
 
     function focusShelterOnMap(shelterId) {
@@ -2697,15 +2252,17 @@
       const mapped = sheltersToShow.filter((shelter) => shelter.mapDot).length;
       const saved = sheltersToShow.filter((shelter) => savedShelterIds.has(shelter.id)).length;
 
-      summaryText.textContent = `${text.summaryShowing} ${sheltersToShow.length} ${text.summaryShelters}: ${dogFriendly} ${text.summaryDogFriendly}, ${mapped} ${text.summaryMapped}, ${saved} ${text.summarySaved}.`;
+      summaryText.textContent = `${text.summaryShowing} ${sheltersToShow.length} ${text.summaryShelters} in ${regionScopeLabel()}: ${dogFriendly} ${text.summaryDogFriendly}, ${mapped} ${text.summaryMapped}, ${saved} ${text.summarySaved}.`;
     }
 
     function getVisibleShelters() {
       const text = currentText();
       const selectedType = animalFilter.value;
+      const selectedRegion = regionFilter.value;
       const query = browseSearch.value.trim().toLowerCase();
 
       const visible = shelters
+        .filter((shelter) => regionDetails[shelter.region] && (selectedRegion === "all" || shelter.region === selectedRegion))
         .filter((shelter) => {
           return selectedType === "all" || (shelter.animalTypes || []).includes(selectedType);
         })
@@ -2713,6 +2270,7 @@
           if (!query) return true;
           const haystack = [
             shelter.name,
+            regionLabel(shelter.region),
             shelter.location,
             shelter.contactName,
             shelter.email,
@@ -2737,6 +2295,7 @@
       const contactOk = data.contactName.length >= 2;
       const locationOk = data.location.length >= 4;
       const typeOk = animalTypeValues.includes(data.mainType);
+      const regionOk = Boolean(regionDetails[data.region]);
 
       let websiteOk = true;
       if (data.website) {
@@ -2749,8 +2308,8 @@
       }
 
       return {
-        approved: emailOk && phoneOk && nameOk && contactOk && locationOk && typeOk && websiteOk,
-        checks: { emailOk, phoneOk, nameOk, contactOk, locationOk, typeOk, websiteOk }
+        approved: emailOk && phoneOk && nameOk && contactOk && locationOk && typeOk && websiteOk && regionOk,
+        checks: { emailOk, phoneOk, nameOk, contactOk, locationOk, typeOk, websiteOk, regionOk }
       };
     }
 
@@ -2758,6 +2317,7 @@
       const text = currentText();
       const card = document.createElement("article");
       card.className = "browse-card";
+      card.dataset.region = shelter.region;
 
       const imageHtml = shelter.photo
         ? `<img class="browse-photo" src="${shelter.photo}" alt="">`
@@ -2806,6 +2366,10 @@
       details[1].append(contactLabel, ` ${shelter.contactName || text.notScored}`, document.createElement("br"), shelter.location);
 
       const tags = card.querySelector(".type-tags");
+      const regionTag = document.createElement("span");
+      regionTag.className = "type-tag region-tag";
+      regionTag.textContent = regionLabel(shelter.region);
+      tags.appendChild(regionTag);
       (shelter.animalTypes || []).forEach((type) => {
         const tag = document.createElement("span");
         tag.className = "type-tag";
@@ -2899,13 +2463,16 @@
       metricTotal.textContent = sorted.length;
       metricUrgent.textContent = sorted.filter((shelter) => (shelter.animalTypes || []).includes("dogs")).length;
       metricAverage.textContent = sorted.filter((shelter) => shelter.mapDot).length;
-      browseEmpty.textContent = shelters.length === 0 ? text.emptyState : text.browseEmpty;
-      browseEmpty.hidden = sorted.length > 0;
+      const regionCount = shelters.filter((shelter) => regionDetails[shelter.region] && (regionFilter.value === "all" || shelter.region === regionFilter.value)).length;
+      browseEmpty.textContent = regionCount === 0 ? "No shelters registered for " + regionScopeLabel() + " yet." : text.browseEmpty;
+      browseEmpty.hidden = sorted.length > 0 || !directoryLoaded;
       updateSummary(sorted);
       renderShelterMap(sorted);
     }
 
     form.addEventListener("input", () => {
+      form.elements.latitude.setCustomValidity("");
+      form.elements.longitude.setCustomValidity("");
       updateLiveScore();
       formStatus.textContent = "";
     });
@@ -2917,6 +2484,7 @@
     });
 
     animalFilter.addEventListener("change", render);
+    regionFilter.addEventListener("change", render);
 
     browseSearch.addEventListener("input", render);
 
@@ -3016,12 +2584,21 @@
         return;
       }
 
+      const latText = form.elements.latitude.value.trim();
+      const lngText = form.elements.longitude.value.trim();
+      if (Boolean(latText) !== Boolean(lngText)) {
+        (latText ? form.elements.longitude : form.elements.latitude).setCustomValidity(currentText().coordinatePair);
+        form.reportValidity();
+        return;
+      }
+      const mapDot = latText && lngText ? { lat: Number(latText), lng: Number(lngText) } : null;
       const name = form.elements.name.value.trim();
       const contactName = form.elements.contactName.value.trim();
       const email = form.elements.email.value.trim();
       const website = form.elements.website.value.trim();
       const phone = form.elements.phone.value.trim();
       const location = form.elements.location.value.trim();
+      const region = form.elements.region.value;
       const mainType = form.elements.mainType.value;
       const selectedTypes = Array.from(new Set([...getSelectedAnimalTypes(), mainType].filter(Boolean)));
       const scoreProvided = scoreFields.some((field) => form.elements[field].value.trim() !== "");
@@ -3033,11 +2610,12 @@
         website,
         phone,
         location,
+        region,
         mainType
       });
 
       if (!verification.approved) {
-        formStatus.textContent = "Automatic check failed. Please review the shelter name, contact name, email, phone number, location, website URL, and main animal type.";
+        formStatus.textContent = "Automatic check failed. Please review the shelter name, contact name, email, phone number, region, address, website URL, and main animal type.";
         return;
       }
 
@@ -3059,7 +2637,9 @@
         website,
         phone,
         location,
+        region,
         photo: selectedPhoto,
+        mapDot,
         scored: scoreProvided,
         mainType,
         animalTypes: selectedTypes.length ? selectedTypes : [mainType],
@@ -3069,6 +2649,10 @@
         ...getFormScores()
       };
 
+      const submitButton = form.querySelector("button[type='submit']");
+      if (submitButton.disabled) return;
+      submitButton.disabled = true;
+      formStatus.textContent = currentText().savingShelter;
       try {
         await publishShelter(draftShelter);
       } catch (error) {
@@ -3078,8 +2662,10 @@
             ? "That shelter and location are already listed."
             : error && error.status === 429
               ? "Too many submissions from this network. Please try again later."
-              : "The shelter could not be published. Please check the form and try again.";
+              : error.message || "The shelter could not be published. Please check the form and try again.";
         return;
+      } finally {
+        submitButton.disabled = false;
       }
 
       form.reset();
@@ -3092,30 +2678,48 @@
       form.elements.name.focus();
       updateLiveScore();
       render();
-      formStatus.textContent = "Shelter automatically checked, approved, and published.";
+      formStatus.textContent = currentText().shelterSaved;
     });
+
+    function updateDirectoryStatus() {
+      const text = currentText();
+      directoryStatus.textContent = directoryLoading ? text.loadingDirectory
+        : directoryError ? text.directoryFailed + " " + directoryError
+        : directoryLoaded ? text.directoryReady : text.loadingDirectory;
+      directoryStatusBox.dataset.error = String(Boolean(directoryError));
+      refreshDirectory.disabled = directoryLoading;
+    }
+
+    async function reloadDirectory() {
+      if (directoryLoading) return;
+      directoryLoading = true;
+      directoryError = "";
+      updateDirectoryStatus();
+      try {
+        const [loadedShelters, loadedReviews] = await Promise.all([
+          loadSheltersFromBackend(), loadReviewsFromBackend()
+        ]);
+        shelters = loadedShelters;
+        reviews = loadedReviews;
+        directoryLoaded = true;
+      } catch (error) {
+        console.error(error);
+        directoryError = error.message || "";
+      } finally {
+        directoryLoading = false;
+        render();
+        updateDirectoryStatus();
+      }
+    }
+
+    refreshDirectory.addEventListener("click", reloadDirectory);
 
     async function bootstrap() {
       initShelterMap();
       updateLiveScore();
       applyTranslations();
       setMode("adopt");
-
-      try {
-        [shelters, reviews] = await Promise.all([
-          loadSheltersFromBackend(),
-          loadReviewsFromBackend()
-        ]);
-        render();
-        if (sharedDb) {
-          mapStatus.textContent = "Shared shelter directory connected.";
-        }
-      } catch (error) {
-        console.error(error);
-        shelters = [];
-        render();
-        mapStatus.textContent = "Could not load the shared shelter directory.";
-      }
+      await reloadDirectory();
     }
 
     bootstrap();

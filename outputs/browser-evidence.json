@@ -1,0 +1,33 @@
+{
+  "sourceFingerprint": "f6425235ac7a723cbbded6f225666cb9344fe627a6b1ca7475c0d0c290012620",
+  "images": [
+    {
+      "path": "screenshots/seoul.jpg",
+      "region": "seoul",
+      "capturedAtUTC": "2026-11-15T12:09:13.055Z",
+      "sourceWidth": 1895,
+      "sourceHeight": 1233,
+      "crop": {
+        "x": 483,
+        "y": 52,
+        "width": 916,
+        "height": 1140
+      },
+      "caption": "Seoul selected: two synthetic shelter listings and two supplied-coordinate markers. The English vector map rendered successfully. The records are verification fixtures, not actual shelter premises."
+    },
+    {
+      "path": "screenshots/jeju.jpg",
+      "region": "jeju",
+      "capturedAtUTC": "2026-11-15T12:08:18.233Z",
+      "sourceWidth": 1895,
+      "sourceHeight": 1233,
+      "crop": {
+        "x": 483,
+        "y": 52,
+        "width": 916,
+        "height": 1140
+      },
+      "caption": "Jeju selected: two synthetic shelter listings and two supplied-coordinate markers. The English vector map rendered successfully. The records are verification fixtures, not actual shelter premises."
+    }
+  ]
+}

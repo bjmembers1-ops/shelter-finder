@@ -1,0 +1,92 @@
+[
+  {
+    "name": "Seoul Verification Shelter A",
+    "region": "seoul",
+    "location": "Seoul, Jung-gu - synthetic verification address",
+    "phone": "02-0000-0001",
+    "mapDot": {
+      "lat": 37.5665,
+      "lng": 126.978
+    },
+    "mainType": "dogs",
+    "animalTypes": [
+      "dogs",
+      "cats"
+    ],
+    "contactName": "Verification Operator",
+    "email": "shelter-1@example.invalid",
+    "website": "",
+    "photo": "",
+    "animals": null,
+    "workers": null,
+    "food": null,
+    "space": null
+  },
+  {
+    "name": "Seoul Verification Shelter B",
+    "region": "seoul",
+    "location": "Seoul, Jongno-gu - synthetic verification address",
+    "phone": "+82 2 0000 0002",
+    "mapDot": {
+      "lat": 37.57,
+      "lng": 126.99
+    },
+    "mainType": "cats",
+    "animalTypes": [
+      "cats"
+    ],
+    "contactName": "Verification Operator",
+    "email": "shelter-2@example.invalid",
+    "website": "",
+    "photo": "",
+    "animals": null,
+    "workers": null,
+    "food": null,
+    "space": null
+  },
+  {
+    "name": "Jeju Verification Shelter A",
+    "region": "jeju",
+    "location": "Jeju, Jeju-si - synthetic verification address",
+    "phone": "064-000-0001",
+    "mapDot": {
+      "lat": 33.4996,
+      "lng": 126.5312
+    },
+    "mainType": "dogs",
+    "animalTypes": [
+      "dogs"
+    ],
+    "contactName": "Verification Operator",
+    "email": "shelter-3@example.invalid",
+    "website": "",
+    "photo": "",
+    "animals": null,
+    "workers": null,
+    "food": null,
+    "space": null
+  },
+  {
+    "name": "Jeju Verification Shelter B",
+    "region": "jeju",
+    "location": "Jeju, Seogwipo-si - synthetic verification address",
+    "phone": "+82 64 000 0002",
+    "mapDot": {
+      "lat": 33.2541,
+      "lng": 126.5601
+    },
+    "mainType": "rabbits",
+    "animalTypes": [
+      "rabbits",
+      "cats"
+    ],
+    "contactName": "Verification Operator",
+    "email": "shelter-4@example.invalid",
+    "website": "",
+    "photo": "",
+    "animals": null,
+    "workers": null,
+    "food": null,
+    "space": null
+  }
+]

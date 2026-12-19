@@ -1,0 +1,201 @@
+{
+  "title": "Shelter Finder - Seoul and Jeju Result Report",
+  "version": 1,
+  "executedAtUTC": "2026-11-15T12:09:37.087Z",
+  "executedAtKST": "15 November 2026 at 21:09:37 GMT+9",
+  "environment": {
+    "node": "24.22.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "syntax": {
+    "passed": true,
+    "summary": "Syntax checks passed (17 JavaScript files and inline scripts)."
+  },
+  "automatedTests": {
+    "total": 24,
+    "passed": 24,
+    "failed": 0,
+    "exitCode": 0
+  },
+  "scenarios": [
+    {
+      "name": "Server starts with an empty isolated database",
+      "passed": true,
+      "durationMs": 15.39,
+      "detail": "HTTP 200; SQLite ready; zero initial shelters."
+    },
+    {
+      "name": "Register two Seoul and two Jeju shelters",
+      "passed": true,
+      "durationMs": 23.18,
+      "detail": "Four HTTP 201 responses; regions and optional coordinates stored; blank scores remain null."
+    },
+    {
+      "name": "Filter stored records by Seoul and Jeju",
+      "passed": true,
+      "durationMs": 3.07,
+      "detail": "All: 4; Seoul: 2; Jeju: 2. Each filtered record matches its region."
+    },
+    {
+      "name": "Reject duplicate shelter registration",
+      "passed": true,
+      "durationMs": 3.2,
+      "detail": "HTTP 409; existing record preserved."
+    },
+    {
+      "name": "Reject unsupported region values",
+      "passed": true,
+      "durationMs": 1.24,
+      "detail": "HTTP 400 for an unsupported registration region and filter."
+    },
+    {
+      "name": "Reject incomplete map coordinate pairs",
+      "passed": true,
+      "durationMs": 0.6,
+      "detail": "HTTP 400; no incomplete map marker stored."
+    },
+    {
+      "name": "Save and retrieve visitor reviews",
+      "passed": true,
+      "durationMs": 9.96,
+      "detail": "Two HTTP 201 responses; two stored test reviews retrieved."
+    },
+    {
+      "name": "Deny anonymous administrator access",
+      "passed": true,
+      "durationMs": 0.87,
+      "detail": "HTTP 401 for private listings and export."
+    },
+    {
+      "name": "Create the first administrator once",
+      "passed": true,
+      "durationMs": 30.17,
+      "detail": "HTTP 201 with a session cookie; repeated setup rejected with HTTP 409."
+    },
+    {
+      "name": "Edit a shelter as an administrator",
+      "passed": true,
+      "durationMs": 2.79,
+      "detail": "HTTP 200; updated Seoul contact information saved."
+    },
+    {
+      "name": "Hide a shelter and its reviews, then republish",
+      "passed": true,
+      "durationMs": 7.86,
+      "detail": "Public totals change 4/2 -> 3/1 -> 4/2 (shelters/reviews)."
+    },
+    {
+      "name": "Export shelter and review data without credentials",
+      "passed": true,
+      "durationMs": 0.75,
+      "detail": "HTTP 200; four shelters and two reviews; no password hashes or sessions."
+    },
+    {
+      "name": "Cascade-delete a separate disposable fixture",
+      "passed": true,
+      "durationMs": 13.64,
+      "detail": "Disposable shelter and dependent review deleted; four main fixtures remain."
+    },
+    {
+      "name": "Log out and revoke the administrator session",
+      "passed": true,
+      "durationMs": 3.81,
+      "detail": "HTTP 200 logout; the previous cookie subsequently receives HTTP 401."
+    },
+    {
+      "name": "Restart the server and retain persisted records",
+      "passed": true,
+      "durationMs": 12.25,
+      "detail": "New server instance reads four shelters, two reviews, and both region values from disk."
+    },
+    {
+      "name": "Sign in with persisted administrator credentials",
+      "passed": true,
+      "durationMs": 31.54,
+      "detail": "HTTP 200 after restart; administrator membership and password hash persisted."
+    }
+  ],
+  "fixtureSnapshot": [
+    {
+      "id": "8e8c6893-2fbe-4107-93cd-0a44f2a69573",
+      "name": "Jeju Verification Shelter B",
+      "region": "jeju",
+      "phone": "+82 64 000 0002",
+      "latitude": 33.2541,
+      "longitude": 126.5601,
+      "published": true
+    },
+    {
+      "id": "cdaa5a30-dbcb-41c3-9bd2-202913e7b8e6",
+      "name": "Jeju Verification Shelter A",
+      "region": "jeju",
+      "phone": "064-000-0001",
+      "latitude": 33.4996,
+      "longitude": 126.5312,
+      "published": true
+    },
+    {
+      "id": "c7469146-c003-4cd4-9837-dfc61d4b4c6c",
+      "name": "Seoul Verification Shelter B",
+      "region": "seoul",
+      "phone": "+82 2 0000 0002",
+      "latitude": 37.57,
+      "longitude": 126.99,
+      "published": true
+    },
+    {
+      "id": "194668f2-1e3a-4627-bc41-4b8fbf7f166e",
+      "name": "Seoul Verification Shelter A",
+      "region": "seoul",
+      "phone": "02-0000-0003",
+      "latitude": 37.5665,
+      "longitude": 126.978,
+      "published": true
+    }
+  ],
+  "reviewCount": 2,
+  "browserEvidence": [
+    {
+      "path": "screenshots/seoul.jpg",
+      "region": "seoul",
+      "capturedAtUTC": "2026-11-15T12:09:13.055Z",
+      "sourceWidth": 1895,
+      "sourceHeight": 1233,
+      "crop": {
+        "x": 483,
+        "y": 52,
+        "width": 916,
+        "height": 1140
+      },
+      "caption": "Seoul selected: two synthetic shelter listings and two supplied-coordinate markers. The English vector map rendered successfully. The records are verification fixtures, not actual shelter premises."
+    },
+    {
+      "path": "screenshots/jeju.jpg",
+      "region": "jeju",
+      "capturedAtUTC": "2026-11-15T12:08:18.233Z",
+      "sourceWidth": 1895,
+      "sourceHeight": 1233,
+      "crop": {
+        "x": 483,
+        "y": 52,
+        "width": 916,
+        "height": 1140
+      },
+      "caption": "Jeju selected: two synthetic shelter listings and two supplied-coordinate markers. The English vector map rendered successfully. The records are verification fixtures, not actual shelter premises."
+    }
+  ],
+  "sourceFingerprint": "f6425235ac7a723cbbded6f225666cb9344fe627a6b1ca7475c0d0c290012620",
+  "success": true,
+  "syntheticData": true,
+  "productionDatabaseModified": false,
+  "liveCloudDeployed": false,
+  "browserChecks": {
+    "registrationThroughUI": true,
+    "seoulFilterRecordCount": 2,
+    "jejuFilterRecordCount": 2,
+    "savedReviewsThroughUI": 2,
+    "englishVectorMapState": "ready",
+    "screenshotData": "synthetic verification fixtures"
+  }
+}

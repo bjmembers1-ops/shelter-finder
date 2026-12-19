@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://sveiatnrwkzzhvpzdagd.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Find a placement | Shelter Finder</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #24313b;
+      --muted: #687480;
+      --line: #eaded9;
+      --soft: #fff7f2;
+      --panel: #ffffff;
+      --accent: #257b6c;
+      --accent-dark: #174f47;
+      --accent-soft: #e3f3ef;
+      --sweet: #e66f5e;
+      --sweet-soft: #ffe7df;
+      --sun-soft: #fff4d6;
+      --warning: #b4532f;
+      --good: #2f7a49;
+      --shadow-soft: 0 14px 36px rgba(55, 44, 39, 0.11);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: linear-gradient(135deg, #fff9f1 0%, #eefaf6 40%, #ffe6dc 78%, #f7f1ff 100%);
+    }
+    .app { width: min(1080px, calc(100% - 32px)); margin: 0 auto; padding: 22px 0 56px; }
+    header { display: grid; gap: 10px; padding-bottom: 20px; }
+    .topline { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: clamp(2rem, 4vw, 2.8rem); letter-spacing: -0.02em; }
+    .subhead { margin: 0; color: var(--muted); max-width: 70ch; line-height: 1.55; }
+    .back-link { color: var(--accent-dark); font-weight: 800; font-size: 0.9rem; text-decoration: none; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
+    .notice { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--sun-soft); border: 1px solid #f3dfa6; line-height: 1.5; font-size: 0.92rem; }
+    main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow-soft); padding: 18px; }
+    .panel + .panel { margin-top: 18px; }
+    h2 { margin: 0 0 4px; font-size: 1.15rem; }
+    .hint { margin: 0 0 12px; color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
+    fieldset { border: 0; margin: 0 0 14px; padding: 0; }
+    legend { font-weight: 800; font-size: 0.92rem; margin-bottom: 8px; }
+    .choice-row { display: grid; gap: 8px; }
+    .choice { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+    .choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+    .choice small { display: block; color: var(--muted); margin-top: 2px; }
+    label.field { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 700; }
+    input[type="text"], input[type="number"], select {
+      font: inherit; font-weight: 500; padding: 8px 10px; border: 1px solid #dccfc9; border-radius: 10px; background: #fff; color: var(--ink); min-width: 0;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 12px; }
+    .toolbar label.field { flex: 1 1 220px; }
+    button { font: inherit; font-weight: 800; border-radius: 999px; padding: 8px 14px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
+    button.secondary { background: #fff; color: var(--accent-dark); }
+    button.link { border: 0; background: none; color: var(--warning); padding: 4px 6px; font-weight: 700; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .status-line { font-size: 0.82rem; color: var(--muted); margin: -4px 0 10px; }
+    .candidates { display: grid; gap: 12px; }
+    .empty { color: var(--muted); font-size: 0.9rem; padding: 14px; border: 1px dashed var(--line); border-radius: 14px; text-align: center; }
+    .card { border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: grid; gap: 10px; background: #fffdfb; }
+    .card-head { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .card-head input[type="text"] { flex: 1 1 180px; font-weight: 700; }
+    .badge { font-size: 0.75rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+    .badge.confirmed { background: #dff2e5; color: var(--good); }
+    .badge.needs_info { background: var(--sun-soft); color: #8a6208; }
+    .badge.excluded { background: var(--sweet-soft); color: var(--warning); }
+    .badge.off { background: #eee; color: #666; }
+    .answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+    .meta-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+    .meta-row label.field { width: 140px; }
+    .check { display: flex; gap: 6px; align-items: center; font-size: 0.85rem; font-weight: 700; }
+    .small-note { font-size: 0.78rem; color: var(--muted); }
+    .result { border-radius: 16px; padding: 14px; line-height: 1.5; }
+    .result h3 { margin: 0 0 6px; font-size: 1.05rem; }
+    .result p { margin: 0 0 8px; }
+    .result ul { margin: 4px 0 8px; padding-left: 20px; }
+    .result.select { background: #e6f5ec; border: 1px solid #bfe2cb; }
+    .result.request_info { background: var(--sun-soft); border: 1px solid #f3dfa6; }
+    .result.search_elsewhere { background: var(--sweet-soft); border: 1px solid #f4c3b6; }
+    .result.idle { background: var(--soft); border: 1px solid var(--line); color: var(--muted); }
+    .compare { font-size: 0.88rem; padding-top: 8px; border-top: 1px solid rgba(0,0,0,0.08); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+    th { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .ok { color: var(--good); font-weight: 800; }
+    .bad { color: var(--warning); font-weight: 800; }
+    .check-summary { margin: 10px 0 0; font-weight: 800; }
+    @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="topline">
+        <h1>Find a placement</h1>
+        <a class="back-link" href="./index.html">&larr; Shelter directory</a>
+      </div>
+      <p class="subhead">Choose a shelter for a stray dog by checking care first and distance second. Every required care item must be answered Yes; the nearest such shelter is recommended. Unanswered items are asked for, never guessed.</p>
+      <p class="notice">This helper does not contact shelters or book anything. Enter answers only from staff who can commit space and care for this dog's arrival time and planned stay, and only for shelters with the authority to take this dog. A Yes is a commitment, not proof that care was given.</p>
+    </header>
+
+    <main>
+      <div>
+        <section class="panel" aria-labelledby="dog-title">
+          <h2 id="dog-title">1. The dog</h2>
+          <fieldset>
+            <legend>What care does the dog need?</legend>
+            <div class="choice-row">
+              <label class="choice"><input type="radio" name="care-type" value="ordinary" checked>
+                <span><strong>Ordinary care</strong><small>Suitable housing and daily care.</small></span></label>
+              <label class="choice"><input type="radio" name="care-type" value="extra_observation">
+                <span><strong>Ordinary care plus extra observation</strong><small>Use only when the coordinating team has already written an observation plan for this dog.</small></span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Where was the dog found? (optional)</legend>
+            <p class="hint">With coordinates here, distances to directory shelters that have map coordinates are filled in automatically (straight-line km).</p>
+            <div class="grid-2">
+              <label class="field">Latitude<input id="origin-lat" type="number" step="any" inputmode="decimal" placeholder="e.g. 37.5665"></label>
+              <label class="field">Longitude<input id="origin-lng" type="number" step="any" inputmode="decimal" placeholder="e.g. 126.9780"></label>
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="panel" aria-labelledby="candidates-title">
+          <h2 id="candidates-title">2. Candidate shelters</h2>
+          <p class="hint">Add the shelters that have the authority to take this dog, then record each answer as Yes, No or Unknown.</p>
+          <div class="toolbar">
+            <label class="field">Add from the directory
+              <select id="directory-select" disabled><option value="">Loading shelters...</option></select>
+            </label>
+            <button id="add-directory" type="button" disabled>Add</button>
+            <button id="add-manual" type="button" class="secondary">Add by hand</button>
+            <button id="load-example" type="button" class="secondary">Load 4 km / 8 km example</button>
+          </div>
+          <p class="status-line" id="directory-status" aria-live="polite"></p>
+          <div class="candidates" id="candidates"></div>
+        </section>
+      </div>
+
+      <div>
+        <section class="panel" aria-labelledby="result-title">
+          <h2 id="result-title">3. Recommendation</h2>
+          <div class="result idle" id="result" aria-live="polite">Add at least one candidate shelter with a distance.</div>
+        </section>
+
+        <section class="panel" aria-labelledby="check-title">
+          <h2 id="check-title">Rule check</h2>
+          <p class="hint">Runs every Yes / No / Unknown combination for two imaginary shelters at 4 km and 8 km (81 cases for ordinary care, 729 with extra observation) and compares the counts with the study. The Python audit in <em>recommender/</em> checks the same numbers.</p>
+          <button id="run-check" type="button" class="secondary">Run all 810 cases</button>
+          <div id="check-output"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./backend.js"></script>
+  <script src="./recommender-core.js"></script>
+  <script src="./recommend.js"></script>
+</body>
+</html>

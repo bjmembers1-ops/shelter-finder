@@ -1,0 +1,14 @@
+{
+  "name": "shelter-finder",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "description": "English-language Seoul and Jeju shelter directory with persistent data and execution reporting",
+  "engines": { "node": ">=24.0.0" },
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "node --test tests/*.test.mjs supabase/functions/_shared/*.test.mjs",
+    "report": "node scripts/run-result-report.mjs"
+  }
+}

@@ -1,0 +1,9 @@
+project_id = "shelter-finder"
+
+[functions.submit-shelter]
+verify_jwt = false
+entrypoint = "./functions/submit-shelter/index.ts"
+
+[functions.submit-review]
+verify_jwt = false
+entrypoint = "./functions/submit-review/index.ts"

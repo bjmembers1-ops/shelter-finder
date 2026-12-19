@@ -1,0 +1,154 @@
+TAP version 13
+# Subtest: CORS accepts configured origins and rejects unrelated origins
+ok 1 - CORS accepts configured origins and rejects unrelated origins
+  ---
+  duration_ms: 15.3409
+  type: 'test'
+  ...
+# Subtest: rejects method, malformed JSON, oversized request, and invalid inputs before database
+ok 2 - rejects method, malformed JSON, oversized request, and invalid inputs before database
+  ---
+  duration_ms: 1.663
+  type: 'test'
+  ...
+# Subtest: sends validated fields and HMAC IP to service-only RPC without exposing keys
+ok 3 - sends validated fields and HMAC IP to service-only RPC without exposing keys
+  ---
+  duration_ms: 4.596
+  type: 'test'
+  ...
+# Subtest: maps rate-limit result to 429 and Retry-After
+ok 4 - maps rate-limit result to 429 and Retry-After
+  ---
+  duration_ms: 1.0101
+  type: 'test'
+  ...
+# Subtest: ignores spoofed forwarding prefixes and untrusted alternate headers
+ok 5 - ignores spoofed forwarding prefixes and untrusted alternate headers
+  ---
+  duration_ms: 1.5826
+  type: 'test'
+  ...
+# Subtest: normalizes names/email, deduplicates animals, keeps absent scores null
+ok 6 - normalizes names/email, deduplicates animals, keeps absent scores null
+  ---
+  duration_ms: 1.7771
+  type: 'test'
+  ...
+# Subtest: zero is a real score and zero coordinates are preserved
+ok 7 - zero is a real score and zero coordinates are preserved
+  ---
+  duration_ms: 0.1992
+  type: 'test'
+  ...
+# Subtest: rejects partial/invalid coordinates and noninteger scores
+ok 8 - rejects partial/invalid coordinates and noninteger scores
+  ---
+  duration_ms: 0.2623
+  type: 'test'
+  ...
+# Subtest: rejects invalid contacts, unsafe URLs, and unknown animal types
+ok 9 - rejects invalid contacts, unsafe URLs, and unknown animal types
+  ---
+  duration_ms: 0.1628
+  type: 'test'
+  ...
+# Subtest: allows 120 Unicode characters rather than counting UTF-16 units
+ok 10 - allows 120 Unicode characters rather than counting UTF-16 units
+  ---
+  duration_ms: 0.1267
+  type: 'test'
+  ...
+# Subtest: photo enforces data URL, image magic bytes, and max decoded size
+ok 11 - photo enforces data URL, image magic bytes, and max decoded size
+  ---
+  duration_ms: 0.7143
+  type: 'test'
+  ...
+# Subtest: review validates target UUID, rating type, lengths, and trims text
+ok 12 - review validates target UUID, rating type, lengths, and trims text
+  ---
+  duration_ms: 0.2391
+  type: 'test'
+  ...
+# Subtest: rejects arrays, null, and control characters
+ok 13 - rejects arrays, null, and control characters
+  ---
+  duration_ms: 0.1022
+  type: 'test'
+  ...
+# Subtest: assigns only Seoul or Jeju, including Korean and Seogwipo addresses
+ok 14 - assigns only Seoul or Jeju, including Korean and Seogwipo addresses
+  ---
+  duration_ms: 0.3777
+  type: 'test'
+  ...
+# Subtest: serves an empty persistent directory and local configuration without exposing server files
+ok 15 - serves an empty persistent directory and local configuration without exposing server files
+  ---
+  duration_ms: 116.2583
+  type: 'test'
+  ...
+# Subtest: validates submissions, stores coordinates and blank scores, and rejects normalized duplicates
+ok 16 - validates submissions, stores coordinates and blank scores, and rejects normalized duplicates
+  ---
+  duration_ms: 66.3678
+  type: 'test'
+  ...
+# Subtest: setup is single-use, sessions require administrator authentication, and logout revokes the session
+ok 17 - setup is single-use, sessions require administrator authentication, and logout revokes the session
+  ---
+  duration_ms: 155.5656
+  type: 'test'
+  ...
+# Subtest: reviews and moderation honor visibility and deleting a shelter cascades its reviews
+ok 18 - reviews and moderation honor visibility and deleting a shelter cascades its reviews
+  ---
+  duration_ms: 108.9472
+  type: 'test'
+  ...
+# Subtest: database records and administrator credentials survive application restart
+ok 19 - database records and administrator credentials survive application restart
+  ---
+  duration_ms: 149.2689
+  type: 'test'
+  ...
+# Subtest: rate limiting applies to public shelter and review submissions
+ok 20 - rate limiting applies to public shelter and review submissions
+  ---
+  duration_ms: 66.6945
+  type: 'test'
+  ...
+# Subtest: rejects cross-origin writes and invalid JSON without changing data
+ok 21 - rejects cross-origin writes and invalid JSON without changing data
+  ---
+  duration_ms: 52.7072
+  type: 'test'
+  ...
+# Subtest: infers only unambiguous Seoul and Jeju labels and rejects explicit invalid regions
+ok 22 - infers only unambiguous Seoul and Jeju labels and rejects explicit invalid regions
+  ---
+  duration_ms: 1.3914
+  type: 'test'
+  ...
+# Subtest: Seoul/Jeju registrations accept Korean phones, filter by region, and survive restart
+ok 23 - Seoul/Jeju registrations accept Korean phones, filter by region, and survive restart
+  ---
+  duration_ms: 167.7314
+  type: 'test'
+  ...
+# Subtest: version-1 migration backfills clear labels, preserves unknown records and coordinates, and allows legacy admin edits
+ok 24 - version-1 migration backfills clear labels, preserves unknown records and coordinates, and allows legacy admin edits
+  ---
+  duration_ms: 154.7048
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 797.5141
