@@ -1,0 +1,13 @@
+.DS_Store
+*.log
+node_modules/
+data/*.sqlite*
+data/*.db*
+.env
+.env.*
+!.env.example
+supabase/.temp/
+supabase/.branches/
+coverage/
+__pycache__/
+*.pyc
